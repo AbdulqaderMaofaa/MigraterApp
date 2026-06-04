@@ -4,7 +4,7 @@ using Migrix.Application.Interfaces;
 
 namespace Migrix.Infrastructure.ApiIntegration;
 
-public sealed class ErpApiClient
+public sealed class ErpApiClient : IErpApiClient
 {
     private readonly HttpClient _httpClient;
     private readonly IErpAuthService _auth;
@@ -71,12 +71,23 @@ public sealed class ErpApiClient
     }
 
     public async Task<bool> PostFileAsync(string endpoint, byte[] fileData, string fileName,
-        CancellationToken ct = default)
+        IProgress<double>? progress = null, CancellationToken ct = default)
+    {
+        await using var ms = new MemoryStream(fileData);
+        return await PostFileAsync(endpoint, ms, fileName, progress, ct);
+    }
+
+    public async Task<bool> PostFileAsync(string endpoint, Stream fileStream, string fileName,
+        IProgress<double>? progress = null, CancellationToken ct = default)
     {
         EnsureAuthenticated();
         ApplyAuth();
 
-        using var fileContent = new ByteArrayContent(fileData);
+        // Ensure stream is at current position
+        if (fileStream.CanSeek)
+            fileStream.Position = Math.Max(0, fileStream.Position);
+
+        using var fileContent = new ProgressableStreamContent(fileStream, progress, leaveOpen: true);
         fileContent.Headers.ContentType = new MediaTypeHeaderValue(
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 

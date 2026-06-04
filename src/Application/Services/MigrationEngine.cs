@@ -1,3 +1,4 @@
+using System.IO;
 using System.Linq;
 using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
@@ -176,113 +177,138 @@ public sealed class MigrationEngine(
                 });
             });
 
-            byte[] populatedFile;
             bool useTemplate = !string.IsNullOrWhiteSpace(request.TemplateId);
 
-            if (useTemplate)
+            string tempFilePath = Path.Combine(Path.GetTempPath(), $"migrix_{Guid.NewGuid():N}.xlsx");
+
+            try
             {
-                progress?.Report(new ProgressInfo
+                // Populate Excel directly to a temp file stream
+                await using (var outStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
                 {
-                    Stage = "Populating Excel",
-                    Current = 0, Total = 1,
-                    StatusMessage = $"Downloading template '{request.TemplateId}'..."
-                });
+                    if (useTemplate)
+                    {
+                        progress?.Report(new ProgressInfo
+                        {
+                            Stage = "Populating Excel",
+                            Current = 0,
+                            Total = 1,
+                            StatusMessage = $"Downloading template '{request.TemplateId}'..."
+                        });
 
-                var templateData = await templateService.DownloadTemplateAsync(request.TemplateId!, ct);
-                logger.LogInfo($"Template '{request.TemplateId}' downloaded ({templateData.Length} bytes).");
+                        var templateData = await templateService.DownloadTemplateAsync(request.TemplateId!, ct);
+                        logger.LogInfo($"Template '{request.TemplateId}' downloaded ({templateData.Length} bytes).");
 
-                populatedFile = await populator.PopulateTemplateAsync(
-                    templateData, transformedData,
-                    rowProgress: excelProgress, ct: ct);
-            }
-            else
-            {
-                progress?.Report(new ProgressInfo
+                        await populator.PopulateTemplateAsync(outStream, new MemoryStream(templateData), transformedData,
+                            rowProgress: excelProgress, ct: ct).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        progress?.Report(new ProgressInfo
+                        {
+                            Stage = "Populating Excel",
+                            Current = 0,
+                            Total = 1,
+                            StatusMessage = "Generating Excel from scratch..."
+                        });
+
+                        await populator.GenerateExcelFromScratchAsync(outStream, transformedData,
+                            rowProgress: excelProgress, ct: ct).ConfigureAwait(false);
+
+                        logger.LogInfo("Excel file generated from scratch (no template).");
+                    }
+
+                    // ensure data flushed
+                    await outStream.FlushAsync(ct).ConfigureAwait(false);
+                    if (outStream.CanSeek)
+                        outStream.Position = 0;
+                }
+
+                logger.LogInfo($"Excel file populated with {transformedData.Count} records.");
+
+                string? localPath = null;
+                bool uploaded = false;
+
+                if (request.ExportMode == ExportMode.LocalFile || request.ExportMode == ExportMode.Both)
                 {
-                    Stage = "Populating Excel",
-                    Current = 0, Total = 1,
-                    StatusMessage = "Generating Excel from scratch..."
-                });
+                    progress?.Report(new ProgressInfo
+                    {
+                        Stage = "Exporting",
+                        Current = 1,
+                        Total = 1,
+                        StatusMessage = "Saving Excel file locally..."
+                    });
 
-                populatedFile = await populator.GenerateExcelFromScratchAsync(
-                    transformedData,
-                    rowProgress: excelProgress, ct: ct);
+                    var fileName = $"{request.ErpEntityName}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
 
-                logger.LogInfo("Excel file generated from scratch (no template).");
-            }
+                    await using (var readStream = new FileStream(tempFilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                    {
+                        localPath = await fileExport.SaveExcelFileAsync(readStream, fileName, request.OutputDirectory, ct).ConfigureAwait(false);
+                    }
 
-            logger.LogInfo($"Excel file populated with {transformedData.Count} records.");
+                    logger.LogInfo($"File saved: {localPath}");
+                }
 
-            string? localPath = null;
-            bool uploaded = false;
-
-            if (request.ExportMode == ExportMode.LocalFile || request.ExportMode == ExportMode.Both)
-            {
-                progress?.Report(new ProgressInfo
-                {
-                    Stage = "Exporting",
-                    Current = 1,
-                    Total = 1,
-                    StatusMessage = "Saving Excel file locally..."
-                });
-
-                var fileName = $"{request.ErpEntityName}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
-                localPath = await fileExport.SaveExcelFileAsync(
-                    populatedFile, fileName, request.OutputDirectory, ct);
-                logger.LogInfo($"File saved: {localPath}");
-            }
-
-            if (request.ExportMode == ExportMode.ApiUpload || request.ExportMode == ExportMode.Both)
-            {
-                progress?.Report(new ProgressInfo
-                {
-                    Stage = "Uploading",
-                    Current = 0,
-                    Total = 1,
-                    StatusMessage = "Uploading to ERP API..."
-                });
-
-                var uploadProgress = new Progress<double>(pct =>
+                if (request.ExportMode == ExportMode.ApiUpload || request.ExportMode == ExportMode.Both)
                 {
                     progress?.Report(new ProgressInfo
                     {
                         Stage = "Uploading",
-                        Current = (int)(pct * 100),
-                        Total = 100,
-                        StatusMessage = $"Uploading: {pct:F0}%..."
+                        Current = 0,
+                        Total = 1,
+                        StatusMessage = "Uploading to ERP API..."
                     });
+
+                    var uploadProgress = new Progress<double>(pct =>
+                    {
+                        var clamped = Math.Max(0.0, Math.Min(100.0, pct));
+                        progress?.Report(new ProgressInfo
+                        {
+                            Stage = "Uploading",
+                            Current = (int)clamped,
+                            Total = 100,
+                            StatusMessage = $"Uploading: {clamped:F0}%..."
+                        });
+                    });
+
+                    var fileName = $"{request.ErpEntityName}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
+                    await using (var readStream = new FileStream(tempFilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                    {
+                        uploaded = await apiUpload.UploadFileAsync(readStream, fileName, request.TemplateId ?? string.Empty, uploadProgress, ct).ConfigureAwait(false);
+                    }
+
+                    logger.LogInfo(uploaded ? "File uploaded successfully." : "File upload failed.");
+                }
+
+                var result = new MigrationResult
+                {
+                    JobId = Guid.NewGuid(),
+                    JobName = request.JobName,
+                    Status = MigrationStatus.Completed,
+                    TotalRecords = rawData.Count,
+                    ProcessedRecords = transformedData.Count,
+                    FailedRecords = failedCount,
+                    OutputFilePath = localPath,
+                    FileUploaded = uploaded,
+                    StartedAt = startedAt,
+                    CompletedAt = DateTime.UtcNow
+                };
+
+                progress?.Report(new ProgressInfo
+                {
+                    Stage = "Completed",
+                    Current = 1,
+                    Total = 1,
+                    StatusMessage = "Migration completed successfully."
                 });
 
-                var fileName = $"{request.ErpEntityName}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
-                uploaded = await apiUpload.UploadFileAsync(
-                    populatedFile, fileName, request.TemplateId!, uploadProgress, ct);
-                logger.LogInfo(uploaded ? "File uploaded successfully." : "File upload failed.");
+                logger.LogInfo($"Migration '{request.JobName}' completed successfully.");
+                return result;
             }
-
-            var result = new MigrationResult
+            finally
             {
-                JobId = Guid.NewGuid(),
-                JobName = request.JobName,
-                Status = MigrationStatus.Completed,
-                TotalRecords = rawData.Count,
-                ProcessedRecords = transformedData.Count,
-                FailedRecords = failedCount,
-                OutputFilePath = localPath,
-                FileUploaded = uploaded,
-                StartedAt = startedAt,
-                CompletedAt = DateTime.UtcNow
-            };
-
-            progress?.Report(new ProgressInfo
-            {
-                Stage = "Completed",
-                Current = 1,
-                Total = 1,
-                StatusMessage = "Migration completed successfully."
-            });
-
-            logger.LogInfo($"Migration '{request.JobName}' completed successfully.");
-            return result;
+                try { if (File.Exists(tempFilePath)) File.Delete(tempFilePath); } catch { }
+            }
         }
         catch (OperationCanceledException)
         {

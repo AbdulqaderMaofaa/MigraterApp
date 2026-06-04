@@ -2,16 +2,25 @@ using Migrix.Application.Interfaces;
 
 namespace Migrix.Infrastructure.ApiIntegration;
 
-public sealed class ApiUploadService(ErpApiClient apiClient, IMigrationLogger logger) : IApiUploadService
+public sealed class ApiUploadService(IErpApiClient apiClient, IMigrationLogger logger) : IApiUploadService
 {
     public async Task<bool> UploadFileAsync(byte[] fileData, string fileName, string templateId,
+        IProgress<double>? uploadProgress = null, CancellationToken ct = default)
+    {
+        // Delegate to stream-based API to avoid duplicating logic
+        await using var ms = new MemoryStream(fileData);
+        return await UploadFileAsync(ms, fileName, templateId, uploadProgress, ct).ConfigureAwait(false);
+    }
+
+    public async Task<bool> UploadFileAsync(Stream fileStream, string fileName, string templateId,
         IProgress<double>? uploadProgress = null, CancellationToken ct = default)
     {
         try
         {
             uploadProgress?.Report(0);
+
             var result = await apiClient.PostFileAsync(
-                "/api/v1/DataImportExport/Import", fileData, fileName, ct);
+                "/api/v1/DataImportExport/Import", fileStream, fileName, uploadProgress, ct).ConfigureAwait(false);
 
             uploadProgress?.Report(100);
             logger.LogInfo(result

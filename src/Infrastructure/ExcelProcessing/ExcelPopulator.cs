@@ -14,10 +14,33 @@ public sealed class ExcelPopulator(IMigrationLogger logger) : IExcelPopulator
         IProgress<int>? rowProgress = null,
         CancellationToken ct = default)
     {
-        return await Task.Run(() =>
+        await using var ms = new MemoryStream();
+        await PopulateTemplateAsync(ms, new MemoryStream(templateData), data, sheetName, rowProgress, ct);
+        ms.Position = 0;
+        return ms.ToArray();
+    }
+
+    public async Task<byte[]> GenerateExcelFromScratchAsync(
+        IReadOnlyList<Dictionary<string, object>> data,
+        string sheetName = "Data",
+        IProgress<int>? rowProgress = null,
+        CancellationToken ct = default)
+    {
+        await using var ms = new MemoryStream();
+        await GenerateExcelFromScratchAsync(ms, data, sheetName, rowProgress, ct);
+        ms.Position = 0;
+        return ms.ToArray();
+    }
+
+    public async Task PopulateTemplateAsync(Stream outputStream, Stream templateStream,
+        IReadOnlyList<Dictionary<string, object>> data,
+        string sheetName = "Data",
+        IProgress<int>? rowProgress = null,
+        CancellationToken ct = default)
+    {
+        await Task.Run(() =>
         {
-            using var stream = new MemoryStream(templateData);
-            using var workbook = new XLWorkbook(stream);
+            using var workbook = new XLWorkbook(templateStream);
 
             var dataSheet = workbook.Worksheets.FirstOrDefault(w =>
                 w.Name.Equals(sheetName, StringComparison.OrdinalIgnoreCase))
@@ -30,10 +53,34 @@ public sealed class ExcelPopulator(IMigrationLogger logger) : IExcelPopulator
 
             _logger.LogDebug($"Populated template '{existingSheetName}' with {data.Count} rows.");
 
-            using var outputStream = new MemoryStream();
             workbook.SaveAs(outputStream);
-            return outputStream.ToArray();
-        }, ct);
+        }, ct).ConfigureAwait(false);
+
+        if (outputStream.CanSeek)
+            outputStream.Position = 0;
+    }
+
+    public async Task GenerateExcelFromScratchAsync(Stream outputStream,
+        IReadOnlyList<Dictionary<string, object>> data,
+        string sheetName = "Data",
+        IProgress<int>? rowProgress = null,
+        CancellationToken ct = default)
+    {
+        await Task.Run(() =>
+        {
+            using var workbook = new XLWorkbook();
+            var sheet = workbook.Worksheets.Add(sheetName);
+
+            PopulateHeaderRow(sheet, data);
+            PopulateDataRows(sheet, data, rowProgress, ct);
+
+            _logger.LogDebug($"Generated Excel from scratch with {data.Count} rows.");
+
+            workbook.SaveAs(outputStream);
+        }, ct).ConfigureAwait(false);
+
+        if (outputStream.CanSeek)
+            outputStream.Position = 0;
     }
 
     private static void ClearDataSheet(IXLWorksheet sheet)
@@ -89,26 +136,17 @@ public sealed class ExcelPopulator(IMigrationLogger logger) : IExcelPopulator
         sheet.Columns().AdjustToContents();
     }
 
-    public async Task<byte[]> GenerateExcelFromScratchAsync(
-        IReadOnlyList<Dictionary<string, object>> data,
-        string sheetName = "Data",
-        IProgress<int>? rowProgress = null,
-        CancellationToken ct = default)
+    public static async Task<byte[]> ToByteArrayAsync(Stream stream)
     {
-        return await Task.Run(() =>
-        {
-            using var workbook = new XLWorkbook();
-            var sheet = workbook.Worksheets.Add(sheetName);
+        if (stream is MemoryStream ms)
+            return ms.ToArray();
 
-            PopulateHeaderRow(sheet, data);
-            PopulateDataRows(sheet, data, rowProgress, ct);
+        await using var temp = new MemoryStream();
+        if (stream.CanSeek)
+            stream.Position = 0;
 
-            _logger.LogDebug($"Generated Excel from scratch with {data.Count} rows.");
-
-            using var outputStream = new MemoryStream();
-            workbook.SaveAs(outputStream);
-            return outputStream.ToArray();
-        }, ct);
+        await stream.CopyToAsync(temp);
+        return temp.ToArray();
     }
 
     private static void SetCellValue(IXLCell cell, object value)

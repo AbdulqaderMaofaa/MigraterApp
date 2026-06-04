@@ -31,15 +31,20 @@ public static class DependencyInjection
             return new SerilogMigrationLogger(storage);
         });
 
+        // Register a simple retry handler for transient HTTP errors
+        services.AddTransient<RetryHandler>();
+
         services.AddHttpClient("ErpApi", client =>
         {
             client.BaseAddress = new Uri(apiBaseUrl ?? "https://localhost:5001");
             client.Timeout = TimeSpan.FromMinutes(5);
             client.DefaultRequestHeaders.Add("Accept",
                 "application/json");
-        });
+        })
+        .AddHttpMessageHandler<RetryHandler>();
 
-        services.AddScoped<ErpApiClient>();
+        // Expose the API client via an interface for easier testing
+        services.AddScoped<IErpApiClient, ErpApiClient>();
         services.AddSingleton<IErpAuthService, ErpAuthService>();
 
         services.AddScoped<ExcelTemplateValidator>();
