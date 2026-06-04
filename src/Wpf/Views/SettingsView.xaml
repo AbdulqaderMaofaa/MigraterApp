@@ -9,69 +9,60 @@
     <UserControl.Resources>
         <conv:InverseBooleanConverter x:Key="InverseBool"/>
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Border Style="{StaticResource CardBorder}" MaxWidth="650" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,16">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Border Style="{StaticResource PageCard}" Margin="16">
             <StackPanel>
-                <TextBlock Text="{local:Localize StTitle}"
-                           Style="{StaticResource TitleText}"/>
-                <TextBlock Text="{local:Localize StSubtitle}"
-                           Style="{StaticResource SubtitleText}"/>
+                <TextBlock Text="{local:Localize StTitle}" Style="{StaticResource H1}"/>
+                <TextBlock Text="{local:Localize StSubtitle}" Style="{StaticResource Subtitle}"/>
 
                 <!-- Yusr API Settings -->
-                <TextBlock Style="{StaticResource SectionTitle}"
-                           Text="{local:Localize StApiSection}"/>
-                <Border Background="#F5F5F5" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource SectionCard}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource LabelStyle}"
-                                   Text="{local:Localize StApiUrl}"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{local:Localize StApiSection}" Margin="0,0,0,12"/>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize StApiUrl}"/>
                         <TextBox Text="{Binding ApiUrl, UpdateSourceTrigger=PropertyChanged}"/>
 
-                        <TextBlock Style="{StaticResource LabelStyle}"
-                                   Text="{local:Localize StApiUser}"/>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize StApiUser}"/>
                         <TextBox Text="{Binding ErpUser, UpdateSourceTrigger=PropertyChanged}"/>
 
-                        <TextBlock Style="{StaticResource LabelStyle}"
-                                   Text="{local:Localize StApiPassword}"/>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize StApiPassword}"/>
                         <PasswordBox x:Name="PasswordBox"/>
 
                         <Grid Margin="0,8,0,0">
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0"
-                                    Background="{Binding AuthStatusColor}" CornerRadius="4"
-                                    Padding="8,4" VerticalAlignment="Center"
+                                    Background="{Binding AuthStatusColor}" CornerRadius="6"
+                                    Padding="12,6" VerticalAlignment="Center"
                                     HorizontalAlignment="Left">
-                                <TextBlock Text="{Binding AuthStatusText}" FontSize="12"
-                                           Foreground="White"/>
+                                <TextBlock Text="{Binding AuthStatusText}" FontSize="12" Foreground="White"/>
                             </Border>
-                            <Button Grid.Column="1"
+                            <Button Grid.Column="2"
                                     Content="{local:Localize StTestConnection}"
                                     Command="{Binding TestConnectionCommand}"
                                     IsEnabled="{Binding IsTesting, Converter={StaticResource InverseBool}}"
-                                    Style="{StaticResource SecondaryButton}"/>
+                                    Style="{StaticResource SecondaryButton}"
+                                    Padding="16,6" MinWidth="0"/>
                         </Grid>
                     </StackPanel>
                 </Border>
 
                 <!-- Output Settings -->
-                <TextBlock Style="{StaticResource SectionTitle}"
-                           Text="{local:Localize StOutputSection}"/>
-                <Border Background="#F5F5F5" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource SectionCard}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource LabelStyle}"
-                                   Text="{local:Localize StOutputDir}"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{local:Localize StOutputSection}" Margin="0,0,0,12"/>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize StOutputDir}"/>
                         <TextBox Text="{Binding DefaultOutputDir, UpdateSourceTrigger=PropertyChanged}"/>
                     </StackPanel>
                 </Border>
 
-                <TextBlock Text="{Binding StatusMessage}"
-                           Foreground="#757575" FontSize="12"
-                           Margin="0,4,0,0"/>
+                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource StatusText}"/>
 
                 <!-- Actions -->
-                <Grid Margin="0,24,0,0">
+                <Grid Margin="0,20,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>

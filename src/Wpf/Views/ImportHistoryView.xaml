@@ -6,24 +6,24 @@
              xmlns:local="clr-namespace:Migrix.Wpf.Services"
              mc:Ignorable="d">
     <Grid>
-        <Border Style="{StaticResource CardBorder}">
+        <Border Style="{StaticResource PageCardWide}">
             <Grid>
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <TextBlock Text="{local:Localize IhTitle}"
-                           Style="{StaticResource TitleText}"/>
-                <TextBlock Text="{local:Localize IhSubtitle}"
-                           Style="{StaticResource SubtitleText}"
-                           Grid.Row="0" Margin="0,28,0,16"/>
+                <TextBlock Text="{local:Localize IhTitle}" Style="{StaticResource H1}"/>
+                <TextBlock Grid.Row="1" Text="{local:Localize IhSubtitle}" Style="{StaticResource Subtitle}"/>
 
-                <Border Grid.Row="1" BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4">
+                <!-- History Table -->
+                <Border Grid.Row="2" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" MinHeight="200">
                     <ListView ItemsSource="{Binding HistoryRecords}"
                               SelectedItem="{Binding SelectedRecord}"
-                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                              ScrollViewer.VerticalScrollBarVisibility="Auto">
                         <ListView.View>
                             <GridView>
                                 <GridViewColumn Header="{local:Localize IhDate}" Width="140"
@@ -45,9 +45,11 @@
                     </ListView>
                 </Border>
 
-                <Grid Grid.Row="2" Margin="0,12,0,0">
+                <!-- Navigation -->
+                <Grid Grid.Row="3" Margin="0,12,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
@@ -59,11 +61,12 @@
                             Content="{local:Localize IhRefresh}"
                             Style="{StaticResource SecondaryButton}"
                             Command="{Binding RefreshCommand}"
-                            Margin="0,0,8,0"/>
+                            Padding="16,6" MinWidth="0" Margin="0,0,8,0"/>
                     <Button Grid.Column="2"
                             Content="{local:Localize IhClearAll}"
                             Style="{StaticResource DangerButton}"
-                            Command="{Binding ClearAllCommand}"/>
+                            Command="{Binding ClearAllCommand}"
+                            Padding="16,6" MinWidth="0"/>
                 </Grid>
             </Grid>
         </Border>

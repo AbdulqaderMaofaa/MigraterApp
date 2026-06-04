@@ -9,105 +9,105 @@
     <UserControl.Resources>
         <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
     </UserControl.Resources>
-    <Grid>
-        <Border Style="{StaticResource CardBorder}" MaxWidth="650" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Border Style="{StaticResource PageCard}" Margin="0,16">
             <StackPanel>
-                <TextBlock Text="{local:Localize WelcomeTitle}"
-                           Style="{StaticResource TitleText}"/>
-                <TextBlock Text="{local:Localize WelcomeSubtitle}"
-                           Style="{StaticResource SubtitleText}" TextWrapping="Wrap"/>
+                <!-- Hero -->
+                <Border Background="#E8EAF6" CornerRadius="12" Padding="24" Margin="0,0,0,24">
+                    <StackPanel>
+                        <TextBlock Text="{local:Localize WelcomeTitle}" Style="{StaticResource H1}" Foreground="{StaticResource PrimaryBrush}"/>
+                        <TextBlock Text="{local:Localize WelcomeSubtitle}" Style="{StaticResource Subtitle}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
 
-                <Separator Margin="0,8,0,16"/>
-
-                <TextBlock Style="{StaticResource LabelStyle}"
-                           Text="{local:Localize QuickStart}"/>
-                <TextBlock Margin="0,0,0,16" Foreground="#757575"
-                           Text="{local:Localize QuickStartSteps}"/>
+                <!-- Quick Start Actions -->
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{local:Localize QuickStart}"/>
+                <TextBlock Text="{local:Localize QuickStartSteps}" Style="{StaticResource BodyText}" Margin="0,0,0,16"/>
 
                 <Button Content="{local:Localize StartNewMigration}"
                         Command="{Binding StartNewMigrationCommand}"
-                        Height="44" FontSize="16" Margin="0,8,0,0"/>
+                        Height="44" FontSize="16" Margin="0,0,0,8"/>
 
                 <Button Content="{local:Localize ContinuePreviousJob}"
                         Command="{Binding LoadLastJobCommand}"
-                        Style="{StaticResource SecondaryButton}" Margin="0,8,0,0"/>
+                        Style="{StaticResource SecondaryButton}" Margin="0,0,0,8"/>
 
                 <Button Content="{local:Localize ViewLogs}"
                         Command="{Binding ViewLogsCommand}"
-                        Style="{StaticResource SecondaryButton}" Margin="0,8,0,0"/>
+                        Style="{StaticResource GhostButton}" HorizontalAlignment="Right"/>
 
+                <!-- Recent Activity -->
                 <StackPanel Margin="0,16,0,0" Visibility="{Binding HasRecentActivities, Converter={StaticResource BoolToVis}}">
                     <Separator/>
-                    <TextBlock Text="{local:Localize RecentActivity}"
-                               Style="{StaticResource SectionTitle}" Margin="0,12,0,0"/>
-                    <TextBlock Text="{local:Localize RecentActivitySubtitle}"
-                               Foreground="#757575" FontSize="13" Margin="0,0,0,8"/>
+                    <TextBlock Text="{local:Localize RecentActivity}" Style="{StaticResource SectionTitle}" Margin="0,16,0,0"/>
+                    <TextBlock Text="{local:Localize RecentActivitySubtitle}" Style="{StaticResource BodyText}" Margin="0,0,0,12"/>
 
-                    <ListView ItemsSource="{Binding RecentActivities}"
-                              BorderThickness="0" MaxHeight="220"
-                              ScrollViewer.VerticalScrollBarVisibility="Auto">
-                        <ListView.ItemTemplate>
-                            <DataTemplate>
-                                <Border Padding="8,6" Margin="0,1" CornerRadius="4"
-                                        Background="#FAFAFA">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0">
-                                            <TextBlock Text="{Binding TableName}" FontWeight="SemiBold" FontSize="13"/>
-                                            <TextBlock Text="{Binding CompletedAt, StringFormat={}{0:g}}" FontSize="11" Foreground="#9E9E9E"/>
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{Binding ProcessedRecords, StringFormat={}{0} records}"
-                                                   FontSize="12" Foreground="#757575"
-                                                   VerticalAlignment="Center" Margin="0,0,16,0"/>
-                                        <Border Grid.Column="2" CornerRadius="10" Padding="10,2"
-                                                VerticalAlignment="Center">
-                                            <Border.Style>
-                                                <Style TargetType="Border">
-                                                    <Setter Property="Background" Value="#388E3C"/>
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding Success}" Value="False">
-                                                            <Setter Property="Background" Value="#D32F2F"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Border.Style>
-                                            <TextBlock FontSize="11" Foreground="White">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Text" Value="Completed"/>
+                    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" MaxHeight="240">
+                        <ListView ItemsSource="{Binding RecentActivities}"
+                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                  BorderThickness="0">
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="12,8" Margin="0,1" CornerRadius="6" Background="#FAFAFA">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding TableName}" FontWeight="SemiBold" FontSize="13"/>
+                                                <TextBlock Text="{Binding CompletedAt, StringFormat={}{0:g}}" FontSize="11" Foreground="{StaticResource TextHintBrush}"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding ProcessedRecords, StringFormat={}{0} records}"
+                                                       FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                                       VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                            <Border Grid.Column="2" CornerRadius="10" Padding="10,2" VerticalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="{StaticResource SuccessBrush}"/>
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding Success}" Value="False">
-                                                                <Setter Property="Text" Value="Failed"/>
+                                                                <Setter Property="Background" Value="{StaticResource ErrorBrush}"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                        </Border>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
+                                                </Border.Style>
+                                                <TextBlock FontSize="11" Foreground="White">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="Completed"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Success}" Value="False">
+                                                                    <Setter Property="Text" Value="Failed"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </Border>
 
                     <Button Content="{local:Localize ViewAll}"
                             Command="{Binding NavigateToHistoryCommand}"
-                            Style="{StaticResource SecondaryButton}"
-                            Margin="0,8,0,0"
-                            HorizontalAlignment="Left"/>
+                            Style="{StaticResource GhostButton}"
+                            HorizontalAlignment="Left"
+                            Margin="0,8,0,0"/>
                 </StackPanel>
 
                 <Separator Margin="0,16" Visibility="{Binding HasRecentActivities, Converter={StaticResource BoolToVis}}"/>
 
                 <Button Content="{local:Localize Settings}"
                         Command="{Binding GoToSettingsCommand}"
-                        Style="{StaticResource SecondaryButton}" Margin="0,0,0,0"/>
+                        Style="{StaticResource GhostButton}"
+                        HorizontalAlignment="Left"/>
             </StackPanel>
         </Border>
-    </Grid>
+    </ScrollViewer>
 </UserControl>

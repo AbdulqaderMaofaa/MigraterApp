@@ -11,51 +11,40 @@
         <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
         <conv:BoolToVisibilityConverter x:Key="InverseBoolToVis" Invert="True"/>
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Border Style="{StaticResource CardBorder}" MaxWidth="650" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,16">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Border Style="{StaticResource PageCard}" Margin="16">
             <StackPanel>
-                <TextBlock Text="{local:Localize EoTitle}"
-                           Style="{StaticResource TitleText}"/>
-                <TextBlock Text="{local:Localize EoSubtitle}"
-                           Style="{StaticResource SubtitleText}"/>
+                <TextBlock Text="{local:Localize EoTitle}" Style="{StaticResource H1}"/>
+                <TextBlock Text="{local:Localize EoSubtitle}" Style="{StaticResource Subtitle}"/>
 
                 <!-- Export Mode -->
-                <TextBlock Style="{StaticResource SectionTitle}"
-                           Text="{local:Localize EoExportMode}"/>
-                <Border Background="#F5F5F5" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource SectionCard}">
                     <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{local:Localize EoExportMode}" Margin="0,0,0,12"/>
                         <RadioButton GroupName="ExportMode"
                                      IsChecked="{Binding IsLocalExport, Mode=TwoWay}"
-                                     Content="{local:Localize EoLocalFile}"
-                                     Margin="0,4"/>
+                                     Content="{local:Localize EoLocalFile}"/>
                         <RadioButton GroupName="ExportMode"
                                      IsChecked="{Binding IsApiUpload, Mode=TwoWay}"
-                                     Content="{local:Localize EoApiUpload}"
-                                     Margin="0,4"/>
+                                     Content="{local:Localize EoApiUpload}"/>
                         <RadioButton GroupName="ExportMode"
                                      IsChecked="{Binding IsBoth, Mode=TwoWay}"
-                                     Content="{local:Localize EoBoth}"
-                                     Margin="0,4"/>
+                                     Content="{local:Localize EoBoth}"/>
                     </StackPanel>
                 </Border>
 
                 <!-- Yusr API Connection -->
-                <TextBlock Style="{StaticResource SectionTitle}"
-                           Text="{local:Localize EoApiConnection}"/>
-                <Border Background="#FAFAFA" CornerRadius="8" Padding="16,12" Margin="0,0,0,12"
-                        BorderBrush="#E0E0E0" BorderThickness="1">
+                <Border Style="{StaticResource BorderedCard}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource LabelStyle}"
-                                   Text="{local:Localize EoApiUrl}"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{local:Localize EoApiConnection}" Margin="0,0,0,12"/>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize EoApiUrl}"/>
                         <TextBox Text="{Binding ApiUrl, UpdateSourceTrigger=PropertyChanged}"/>
 
-                        <TextBlock Style="{StaticResource LabelStyle}"
-                                   Text="{local:Localize EoApiUser}"/>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize EoApiUser}"/>
                         <TextBox Text="{Binding ErpUser, UpdateSourceTrigger=PropertyChanged}"
                                  IsEnabled="{Binding IsAuthenticated, Converter={StaticResource InverseBool}}"/>
 
-                        <TextBlock Style="{StaticResource LabelStyle}"
-                                   Text="{local:Localize EoApiPassword}"/>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize EoApiPassword}"/>
                         <PasswordBox x:Name="PasswordBox"
                                      IsEnabled="{Binding IsAuthenticated, Converter={StaticResource InverseBool}}"/>
 
@@ -66,8 +55,8 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0"
-                                    Background="{Binding AuthStatusColor}" CornerRadius="4"
-                                    Padding="8,4" VerticalAlignment="Center">
+                                    Background="{Binding AuthStatusColor}" CornerRadius="6"
+                                    Padding="12,6" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding AuthStatusText}" FontSize="12" Foreground="White"/>
                             </Border>
                             <Button Grid.Column="2"
@@ -75,50 +64,54 @@
                                     Command="{Binding SignInCommand}"
                                     IsEnabled="{Binding IsSigningIn, Converter={StaticResource InverseBool}}"
                                     Visibility="{Binding IsAuthenticated, Converter={StaticResource InverseBoolToVis}}"
-                                    Margin="0,0,4,0"/>
+                                    Padding="16,6" MinWidth="0"
+                                    Margin="8,0,4,0"/>
                             <Button Grid.Column="2"
                                     Content="{local:Localize EoSignOut}"
                                     Command="{Binding SignOutCommand}"
                                     Style="{StaticResource DangerButton}"
-                                    Visibility="{Binding IsAuthenticated, Converter={StaticResource BoolToVis}}"/>
+                                    Visibility="{Binding IsAuthenticated, Converter={StaticResource BoolToVis}}"
+                                    Padding="16,6" MinWidth="0"/>
                         </Grid>
                     </StackPanel>
                 </Border>
 
                 <!-- Local Output -->
-                <TextBlock Style="{StaticResource SectionTitle}"
-                           Text="{local:Localize EoOutputDir}"/>
-                <Grid>
+                <Border Style="{StaticResource SectionCard}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{local:Localize EoOutputDir}" Margin="0,0,0,12"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" Text="{Binding OutputDirectory, UpdateSourceTrigger=PropertyChanged}"/>
+                            <Button Grid.Column="1"
+                                    Content="..."
+                                    Command="{Binding BrowseOutputCommand}"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Width="40" Padding="0"
+                                    Margin="8,0,0,12"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource StatusText}"/>
+
+                <!-- Navigation -->
+                <Grid Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBox Grid.Column="0" Text="{Binding OutputDirectory, UpdateSourceTrigger=PropertyChanged}"/>
-                    <Button Grid.Column="1"
-                            Content="..."
-                            Command="{Binding BrowseOutputCommand}"
-                            Width="40" Height="38" Padding="0"
-                            Margin="8,0,0,12"/>
-                </Grid>
-
-                <TextBlock Text="{Binding StatusMessage}"
-                           Foreground="#757575" FontSize="12"
-                           Margin="0,4,0,0"/>
-
-                <!-- Navigation -->
-                <Grid Margin="0,24,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <Button Grid.Column="0"
                             Content="{local:Localize EoBack}"
                             Style="{StaticResource SecondaryButton}"
                             Command="{Binding BackCommand}"/>
-                    <Button Grid.Column="1"
+                    <Button Grid.Column="2"
                             Content="{local:Localize EoStartMigration}"
                             Command="{Binding StartMigrationCommand}"
-                            Style="{StaticResource SuccessButton}"
                             Margin="8,0,0,0"/>
                 </Grid>
             </StackPanel>

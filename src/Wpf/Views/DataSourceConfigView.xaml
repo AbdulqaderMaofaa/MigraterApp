@@ -9,82 +9,83 @@
     <UserControl.Resources>
         <conv:InverseBooleanConverter x:Key="InverseBool"/>
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Border Style="{StaticResource CardBorder}" MaxWidth="650" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,16">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Border Style="{StaticResource PageCard}" Margin="16">
             <StackPanel>
-                <TextBlock Text="{local:Localize DsTitle}"
-                           Style="{StaticResource TitleText}"/>
-                <TextBlock Text="{local:Localize DsSubtitle}"
-                           Style="{StaticResource SubtitleText}"/>
+                <TextBlock Text="{local:Localize DsTitle}" Style="{StaticResource H1}"/>
+                <TextBlock Text="{local:Localize DsSubtitle}" Style="{StaticResource Subtitle}"/>
 
-                <TextBlock Style="{StaticResource LabelStyle}"
-                           Text="نوع قاعدة البيانات"/>
-                <ComboBox ItemsSource="{Binding DatabaseTypes}"
-                          SelectedValue="{Binding DatabaseType, Mode=TwoWay}"
-                          SelectedValuePath="Value"
-                          DisplayMemberPath="Key"
-                          MinHeight="32"/>
+                <!-- Database Type -->
+                <Border Style="{StaticResource SectionCard}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="نوع قاعدة البيانات"/>
+                        <ComboBox ItemsSource="{Binding DatabaseTypes}"
+                                  SelectedValue="{Binding DatabaseType, Mode=TwoWay}"
+                                  SelectedValuePath="Value"
+                                  DisplayMemberPath="Key"/>
+                    </StackPanel>
+                </Border>
 
-                <TextBlock Style="{StaticResource LabelStyle}"
-                           Text="{local:Localize DsServer}"/>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <ComboBox Grid.Column="0"
-                              IsEditable="True"
-                              ItemsSource="{Binding Servers}"
-                              Text="{Binding Server, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                              IsTextSearchEnabled="True"
-                              MinHeight="32"/>
-                    <Button Grid.Column="1"
-                            Content="⟳"
-                            Command="{Binding DiscoverServersCommand}"
-                            Width="32" Height="32" Padding="0"
-                            Margin="4,0,0,0"
-                            ToolTip="إعادة اكتشاف السيرفرات"/>
-                </Grid>
+                <!-- Connection -->
+                <Border Style="{StaticResource SectionCard}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize DsServer}"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <ComboBox Grid.Column="0"
+                                      IsEditable="True"
+                                      ItemsSource="{Binding Servers}"
+                                      Text="{Binding Server, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      IsTextSearchEnabled="True"/>
+                            <Button Grid.Column="1"
+                                    Content="⟳"
+                                    Command="{Binding DiscoverServersCommand}"
+                                    Style="{StaticResource IconButton}"
+                                    ToolTip="إعادة اكتشاف السيرفرات"
+                                    Margin="8,0,0,12"/>
+                        </Grid>
 
-                <TextBlock Style="{StaticResource LabelStyle}"
-                           Text="{local:Localize DsDatabase}"/>
-                <ComboBox ItemsSource="{Binding Databases}"
-                          SelectedItem="{Binding Database, Mode=TwoWay}"
-                          MinHeight="32"/>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize DsDatabase}"/>
+                        <ComboBox ItemsSource="{Binding Databases}"
+                                  SelectedItem="{Binding Database, Mode=TwoWay}"/>
 
-                <CheckBox IsChecked="{Binding UseWindowsAuth}"
-                          Content="{local:Localize DsUseWindowsAuth}"
-                          Margin="0,8,0,12"/>
+                        <CheckBox IsChecked="{Binding UseWindowsAuth}"
+                                  Content="{local:Localize DsUseWindowsAuth}"/>
 
-                <StackPanel>
-                    <TextBlock Style="{StaticResource LabelStyle}"
-                               Text="{local:Localize DsUserId}"/>
-                    <TextBox Text="{Binding UserId, UpdateSourceTrigger=PropertyChanged}"
-                             IsEnabled="{Binding UseWindowsAuth, Converter={StaticResource InverseBool}}"/>
+                        <StackPanel IsEnabled="{Binding UseWindowsAuth, Converter={StaticResource InverseBool}}">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize DsUserId}"/>
+                            <TextBox Text="{Binding UserId, UpdateSourceTrigger=PropertyChanged}"/>
 
-                    <TextBlock Style="{StaticResource LabelStyle}"
-                               Text="{local:Localize DsPassword}"/>
-                    <PasswordBox x:Name="PasswordBox"
-                                 IsEnabled="{Binding UseWindowsAuth, Converter={StaticResource InverseBool}}"/>
-                </StackPanel>
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize DsPassword}"/>
+                            <PasswordBox x:Name="PasswordBox"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
 
+                <!-- Test Connection -->
                 <Button Content="{local:Localize DsTestConnection}"
                         Command="{Binding TestConnectionCommand}"
-                        IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}"/>
+                        IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}"
+                        Margin="0,0,0,4"/>
 
-                <TextBlock Text="{Binding StatusMessage}"
-                           Foreground="#757575"
-                           Margin="0,4,0,12"/>
+                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource StatusText}"/>
 
-                <TextBlock Style="{StaticResource LabelStyle}"
-                           Text="{local:Localize DsSelectTable}"/>
-                <ListBox ItemsSource="{Binding Tables}"
-                         SelectedItem="{Binding SelectedTable, Mode=TwoWay}"
-                         Height="150"
-                         Margin="0,4,0,12"
-                         IsEnabled="{Binding ConnectionTested}"/>
+                <!-- Select Table -->
+                <Border Style="{StaticResource SectionCard}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize DsSelectTable}"/>
+                        <ListBox ItemsSource="{Binding Tables}"
+                                 SelectedItem="{Binding SelectedTable, Mode=TwoWay}"
+                                 Height="160"
+                                 IsEnabled="{Binding ConnectionTested}"/>
+                    </StackPanel>
+                </Border>
 
-                <Grid Margin="0,16,0,0">
+                <!-- Navigation -->
+                <Grid Margin="0,8,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>

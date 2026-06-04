@@ -6,9 +6,11 @@
         xmlns:local="clr-namespace:Migrix.Wpf.Services"
         mc:Ignorable="d"
         Title="{local:Localize AppTitle}"
-        Width="1200" Height="800" MinWidth="900" MinHeight="600"
-        WindowStartupLocation="CenterScreen" Background="#F5F5F5"
-        FlowDirection="RightToLeft">
+        Width="1200" Height="800" MinWidth="960" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BackgroundBrush}"
+        FlowDirection="RightToLeft"
+        FontFamily="Segoe UI">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -17,89 +19,89 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Header -->
-        <Border Grid.Row="0" Background="#1A237E" Padding="20,14">
-            <Grid>
+        <!-- ██████ Header ████████████████████████████████████████ -->
+        <Border Grid.Row="0" Background="{StaticResource PrimaryBrush}" Padding="0">
+            <Grid Height="60">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Background="White" CornerRadius="4"
-                        Width="36" Height="36" Margin="0,0,12,0">
-                    <TextBlock Text="M" FontSize="20" FontWeight="Bold"
-                               Foreground="#1A237E" HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                </Border>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{local:Localize AppTitle}"
-                               FontSize="18" FontWeight="Bold" Foreground="White"/>
-                    <TextBlock Text="{local:Localize AppSubtitle}"
-                               FontSize="12" Foreground="#90CAF9"/>
+
+                <!-- Logo + Title -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="24,0,0,0" VerticalAlignment="Center">
+                    <Border Background="White" CornerRadius="8" Width="36" Height="36">
+                        <TextBlock Text="M" FontSize="20" FontWeight="Bold"
+                                   Foreground="{StaticResource PrimaryBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{local:Localize AppTitle}" FontSize="17" FontWeight="Bold" Foreground="White"/>
+                        <TextBlock Text="{local:Localize AppSubtitle}" FontSize="11" Foreground="#90CAF9" Margin="0,-1,0,0"/>
+                    </StackPanel>
                 </StackPanel>
-                <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal">
-                    <TextBlock Text="{Binding CurrentPageName}" FontSize="14"
+
+                <!-- Right side: page info + step -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding CurrentPageName}" FontSize="13"
                                Foreground="#BBDEFB" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <Border Background="#4527A0" CornerRadius="12" Padding="10,4">
-                        <TextBlock Text="{Binding StepLabel}" FontSize="12"
+                    <Border Background="#263238" CornerRadius="12" Padding="12,4" Opacity="0.9">
+                        <TextBlock Text="{Binding StepLabel}" FontSize="11"
                                    Foreground="#E3F2FD" FontWeight="SemiBold"/>
                     </Border>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!-- Step Progress Bar -->
-        <Border Grid.Row="1" Background="White" Padding="24,8"
-                BorderBrush="#E0E0E0" BorderThickness="0,0,0,1">
-            <Grid>
+        <!-- ██████ Step Progress Bar █████████████████████████████ -->
+        <Border Grid.Row="1" Background="White" Padding="0"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+            <Grid Height="44">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <ItemsControl Grid.Column="0" ItemsSource="{Binding StepNames}"
-                              VerticalAlignment="Center">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal"/>
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Grid Margin="0,0,4,0">
-                                <Border CornerRadius="4" Padding="10,6"
-                                        Background="#F5F5F5">
-                                    <TextBlock Text="{Binding}" FontSize="12"
-                                               Foreground="#9E9E9E"/>
+                <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding StepNames}" VerticalAlignment="Center" Margin="24,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="6" Padding="12,6" Background="#F5F5F5" Margin="0,0,6,0">
+                                    <TextBlock Text="{Binding}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
                                 </Border>
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <Border Grid.Column="1" Background="#E8EAF6" CornerRadius="4" Padding="8,6">
-                    <TextBlock Text="{local:Localize StepNavTitle}"
-                               FontSize="11" Foreground="#3F51B5" FontWeight="SemiBold"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <Border Grid.Column="1" Background="#E8EAF6" CornerRadius="6" Padding="12,6" Margin="0,0,24,0" VerticalAlignment="Center">
+                    <TextBlock Text="{local:Localize StepNavTitle}" FontSize="10"
+                               Foreground="{StaticResource PrimaryBrush}" FontWeight="Bold"/>
                 </Border>
             </Grid>
         </Border>
 
-        <!-- Main Content Area -->
+        <!-- ██████ Main Content ██████████████████████████████████ -->
         <ContentControl Grid.Row="2" x:Name="MainContent" Margin="32,24"/>
 
-        <!-- Status Bar -->
+        <!-- ██████ Status Bar ████████████████████████████████████ -->
         <Border Grid.Row="3" Background="#FAFAFA" Padding="20,8"
-                BorderBrush="#E0E0E0" BorderThickness="0,1,0,0">
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Ellipse Grid.Column="0" Width="8" Height="8" Fill="#388E3C"
+                <Ellipse Grid.Column="0" Width="7" Height="7" Fill="{StaticResource SuccessBrush}"
                          VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <TextBlock Grid.Column="1" Text="{Binding StatusMessage}"
-                           FontSize="12" Foreground="#757575" VerticalAlignment="Center"/>
+                           FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                 <TextBlock Grid.Column="2" Text="Migrix v1.0"
-                           FontSize="11" Foreground="#BDBDBD" VerticalAlignment="Center"/>
+                           FontSize="11" Foreground="{StaticResource TextHintBrush}" VerticalAlignment="Center"/>
             </Grid>
         </Border>
     </Grid>

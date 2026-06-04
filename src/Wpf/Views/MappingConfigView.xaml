@@ -6,59 +6,71 @@
              xmlns:local="clr-namespace:Migrix.Wpf.Services"
              mc:Ignorable="d">
     <Grid>
-        <Border Style="{StaticResource CardBorder}">
-            <StackPanel>
-                <TextBlock Text="{local:Localize McTitle}"
-                           Style="{StaticResource TitleText}"/>
-                <TextBlock Text="{local:Localize McSubtitle}"
-                           Style="{StaticResource SubtitleText}"/>
+        <Border Style="{StaticResource PageCardWide}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Button Grid.Column="0"
-                            Content="{local:Localize McAutoMap}"
-                            Style="{StaticResource SecondaryButton}"
-                            Command="{Binding AutoMapCommand}"
-                            Margin="0,0,8,8"/>
-                    <Button Grid.Column="1"
-                            Content="{local:Localize McAddMapping}"
-                            Style="{StaticResource SecondaryButton}"
-                            Command="{Binding AddMappingCommand}"
-                            Margin="0,0,8,8"/>
-                    <Button Grid.Column="3"
-                            Content="{local:Localize McRemove}"
-                            Style="{StaticResource DangerButton}"
-                            Command="{Binding RemoveMappingCommand}"
-                            Margin="0,0,0,8"/>
-                </Grid>
+                <TextBlock Text="{local:Localize McTitle}" Style="{StaticResource H1}"/>
+                <TextBlock Grid.Row="1" Text="{local:Localize McSubtitle}" Style="{StaticResource Subtitle}"/>
 
-                <Border BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4" Height="350">
+                <!-- Action Buttons -->
+                <Border Grid.Row="2" Background="#F5F5F5" CornerRadius="8" Padding="16,10" Margin="0,0,0,16">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0"
+                                Content="{local:Localize McAutoMap}"
+                                Style="{StaticResource SecondaryButton}"
+                                Command="{Binding AutoMapCommand}"
+                                Padding="16,6" MinWidth="0" Margin="0,0,8,0"/>
+                        <Button Grid.Column="1"
+                                Content="{local:Localize McAddMapping}"
+                                Style="{StaticResource SecondaryButton}"
+                                Command="{Binding AddMappingCommand}"
+                                Padding="16,6" MinWidth="0" Margin="0,0,0,0"/>
+                        <Button Grid.Column="3"
+                                Content="{local:Localize McRemove}"
+                                Style="{StaticResource DangerButton}"
+                                Command="{Binding RemoveMappingCommand}"
+                                Padding="16,6" MinWidth="0"/>
+                    </Grid>
+                </Border>
+
+                <!-- Mapping Table -->
+                <Border Grid.Row="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" MinHeight="250">
                     <ListView ItemsSource="{Binding FieldMappings}"
                               SelectedItem="{Binding SelectedMapping}"
-                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                              ScrollViewer.VerticalScrollBarVisibility="Auto">
                         <ListView.View>
                             <GridView>
                                 <GridViewColumn Header="{local:Localize McSourceField}" Width="180"
                                                 DisplayMemberBinding="{Binding SourceField}"/>
                                 <GridViewColumn Header="{local:Localize McTargetField}" Width="180"
                                                 DisplayMemberBinding="{Binding TargetField}"/>
-                                <GridViewColumn Header="{local:Localize McDataType}" Width="100"
+                                <GridViewColumn Header="{local:Localize McDataType}" Width="110"
                                                 DisplayMemberBinding="{Binding DataType}"/>
-                                <GridViewColumn Header="{local:Localize McRequired}" Width="70"
+                                <GridViewColumn Header="{local:Localize McRequired}" Width="80"
                                                 DisplayMemberBinding="{Binding IsRequired}"/>
-                                <GridViewColumn Header="{local:Localize McDefault}" Width="120"
+                                <GridViewColumn Header="{local:Localize McDefault}" Width="130"
                                                 DisplayMemberBinding="{Binding DefaultValue}"/>
                             </GridView>
                         </ListView.View>
                     </ListView>
                 </Border>
 
-                <Grid Margin="0,16,0,0">
+                <!-- Navigation -->
+                <Grid Grid.Row="4" Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -77,7 +89,7 @@
                             Content="{local:Localize McNext}"
                             Command="{Binding NextCommand}"/>
                 </Grid>
-            </StackPanel>
+            </Grid>
         </Border>
     </Grid>
 </UserControl>

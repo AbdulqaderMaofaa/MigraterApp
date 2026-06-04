@@ -7,87 +7,80 @@
              xmlns:local="clr-namespace:Migrix.Wpf.Services"
              mc:Ignorable="d">
     <UserControl.Resources>
-        <conv:InverseBooleanConverter x:Key="InverseBooleanConverter"/>
+        <conv:InverseBooleanConverter x:Key="InverseBool"/>
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Border Style="{StaticResource CardBorder}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Border Style="{StaticResource PageCard}" Margin="16">
             <StackPanel>
-                <TextBlock Text="{local:Localize SsTitle}"
-                           Style="{StaticResource TitleText}"/>
-                <TextBlock Text="{local:Localize SsSubtitle}"
-                           Style="{StaticResource SubtitleText}"/>
+                <TextBlock Text="{local:Localize SsTitle}" Style="{StaticResource H1}"/>
+                <TextBlock Text="{local:Localize SsSubtitle}" Style="{StaticResource Subtitle}"/>
 
-                <Border Background="#F5F5F5" CornerRadius="8" Padding="16" Margin="0,16,0,0">
+                <!-- Current Location -->
+                <Border Style="{StaticResource SectionCard}">
                     <StackPanel>
-                        <TextBlock Text="{local:Localize SsCurrentLocation}"
-                                   FontWeight="SemiBold" Margin="0,0,0,4"/>
-                        <TextBlock Text="{Binding CurrentLocation}"
-                                   TextWrapping="Wrap" FontSize="13"/>
-                        <TextBlock Text="{Binding LocationType}"
-                                   Foreground="#1976D2" FontSize="12"
-                                   Margin="0,4,0,0"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{local:Localize SsCurrentLocation}" Margin="0,0,0,8"/>
+                        <TextBlock Text="{Binding CurrentLocation}" TextWrapping="Wrap" FontSize="13"/>
+                        <TextBlock Text="{Binding LocationType}" Foreground="{StaticResource PrimaryBrush}" FontSize="12" Margin="0,4,0,0"/>
                         <Button Content="{local:Localize SsOpenFolder}"
                                 Style="{StaticResource SecondaryButton}"
                                 Command="{Binding OpenFolderCommand}"
-                                Margin="0,8,0,0" Width="120"
+                                Margin="0,8,0,0" Width="130"
+                                Padding="12,6" MinWidth="0"
                                 HorizontalAlignment="Left"/>
                     </StackPanel>
                 </Border>
 
-                <TextBlock FontSize="14" FontWeight="SemiBold"
-                           Margin="0,16,0,8"
-                           Text="{local:Localize SsStorageMode}"/>
+                <!-- Storage Mode -->
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{local:Localize SsStorageMode}"/>
+                <Border Style="{StaticResource SectionCard}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <RadioButton Grid.Column="0"
+                                         Content="{local:Localize SsDefaultLocation}"
+                                         IsChecked="{Binding IsDefaultLocation, Mode=OneWay}"
+                                         IsEnabled="False"
+                                         GroupName="StorageMode"
+                                         VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="AppData/Local/Migrix"
+                                       Foreground="{StaticResource TextHintBrush}" FontSize="12"
+                                       VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </Grid>
+                        <StackPanel>
+                            <RadioButton Content="{local:Localize SsCustomLocation}"
+                                         IsChecked="{Binding IsDefaultLocation, Converter={StaticResource InverseBool}, Mode=OneWay}"
+                                         IsEnabled="False"
+                                         GroupName="StorageMode"/>
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0"
+                                         Text="{Binding CustomPath, UpdateSourceTrigger=PropertyChanged}"/>
+                                <Button Grid.Column="1"
+                                        Content="{local:Localize SsBrowse}"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Command="{Binding BrowseCommand}"
+                                        Padding="12,6" MinWidth="0"
+                                        Margin="8,0,0,12"/>
+                            </Grid>
+                            <Button Content="{local:Localize SsApplyCustom}"
+                                    Command="{Binding ApplyCustomPathCommand}"
+                                    Width="180"
+                                    HorizontalAlignment="Left"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
 
-                <Grid Margin="0,0,0,8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <RadioButton Grid.Column="0"
-                                 Content="{local:Localize SsDefaultLocation}"
-                                 IsChecked="{Binding IsDefaultLocation, Mode=OneWay}"
-                                 IsEnabled="False"
-                                 GroupName="StorageMode"
-                                 VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="1" Text="AppData/Local/Migrix"
-                               Foreground="#757575" FontSize="12"
-                               VerticalAlignment="Center" Margin="12,0,0,0"/>
-                </Grid>
+                <Separator/>
 
-                <StackPanel Margin="0,0,0,16">
-                    <RadioButton Content="{local:Localize SsCustomLocation}"
-                                 IsChecked="{Binding IsDefaultLocation, Converter={StaticResource InverseBooleanConverter}, Mode=OneWay}"
-                                 IsEnabled="False"
-                                 GroupName="StorageMode"/>
-                    <Grid Margin="0,8,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBox Grid.Column="0"
-                                 Text="{Binding CustomPath, UpdateSourceTrigger=PropertyChanged}"
-                                 Padding="8,6" FontSize="14"
-                                 BorderThickness="1" BorderBrush="#E0E0E0"
-                                 Margin="0,4,0,12"/>
-                        <Button Grid.Column="1"
-                                Content="{local:Localize SsBrowse}"
-                                Style="{StaticResource SecondaryButton}"
-                                Command="{Binding BrowseCommand}"
-                                Margin="8,0,0,0"/>
-                    </Grid>
-                    <Button Content="{local:Localize SsApplyCustom}"
-                            Command="{Binding ApplyCustomPathCommand}"
-                            Margin="0,8,0,0" Width="180"
-                            HorizontalAlignment="Left"/>
-                </StackPanel>
-
-                <Separator Margin="0,8"/>
-
-                <TextBlock FontSize="14" FontWeight="SemiBold"
-                           Margin="0,8,0,8"
-                           Text="{local:Localize SsDataManagement}"/>
-
-                <Grid>
+                <!-- Data Management -->
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{local:Localize SsDataManagement}"/>
+                <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
@@ -97,44 +90,40 @@
                     <Button Grid.Column="0"
                             Content="{local:Localize SsCreateBackup}"
                             Command="{Binding CreateBackupCommand}"
-                            Margin="0,0,4,0" Height="36"/>
+                            Height="38" Padding="0" Margin="0,0,4,0"/>
                     <Button Grid.Column="1"
                             Content="{local:Localize SsRestoreBackup}"
                             Style="{StaticResource SecondaryButton}"
                             Command="{Binding RestoreBackupCommand}"
-                            Margin="4,0,4,0" Height="36"/>
+                            Height="38" Padding="0" Margin="4,0,4,0"/>
                     <Button Grid.Column="2"
                             Content="{local:Localize SsRefresh}"
                             Style="{StaticResource SecondaryButton}"
                             Command="{Binding RefreshCommand}"
-                            Margin="4,0,4,0" Height="36"/>
+                            Height="38" Padding="0" Margin="4,0,4,0"/>
                     <Button Grid.Column="3"
                             Content="{local:Localize SsResetDefault}"
-                            Style="{StaticResource DangerButton}"
+                            Style="{StaticResource GhostButton}"
                             Command="{Binding ResetToDefaultCommand}"
-                            Margin="4,0,0,0" Height="36"/>
+                            Height="38" Padding="0" Margin="4,0,0,0"/>
                 </Grid>
 
-                <Separator Margin="0,16"/>
+                <Separator/>
 
-                <TextBlock FontSize="14" FontWeight="SemiBold"
-                           Margin="0,0,0,8"
-                           Text="{local:Localize SsStorageInfo}"/>
-                <Border Background="#F5F5F5" CornerRadius="8" Padding="16">
-                    <TextBlock Text="{Binding StorageSummary}"
-                               FontSize="13"
-                               TextWrapping="Wrap"/>
+                <!-- Storage Info -->
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{local:Localize SsStorageInfo}"/>
+                <Border Style="{StaticResource SectionCard}">
+                    <TextBlock Text="{Binding StorageSummary}" Style="{StaticResource BodyText}"/>
                 </Border>
 
-                <TextBlock Text="{Binding StatusMessage}"
-                           Foreground="#757575" FontSize="12"
-                           Margin="0,12,0,0"/>
+                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource StatusText}"/>
 
                 <Button Content="{local:Localize SsBack}"
                         Style="{StaticResource SecondaryButton}"
                         Command="{Binding BackCommand}"
-                        Margin="0,16,0,0" Width="100"
-                        HorizontalAlignment="Left"/>
+                        Width="120"
+                        HorizontalAlignment="Left"
+                        Margin="0,8,0,0"/>
             </StackPanel>
         </Border>
     </ScrollViewer>

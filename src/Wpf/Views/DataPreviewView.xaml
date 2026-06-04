@@ -6,43 +6,46 @@
              xmlns:local="clr-namespace:Migrix.Wpf.Services"
              mc:Ignorable="d">
     <Grid>
-        <Border Style="{StaticResource CardBorder}">
-            <StackPanel>
-                <TextBlock Text="{local:Localize DpTitle}"
-                           Style="{StaticResource TitleText}"/>
-                <TextBlock Text="{local:Localize DpSubtitle}"
-                           Style="{StaticResource SubtitleText}"/>
+        <Border Style="{StaticResource PageCardWide}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0"
-                               Text="{Binding TableName, StringFormat='Table: {0}'}"
-                               FontWeight="SemiBold"
-                               VerticalAlignment="Center"
-                               Margin="0,0,16,8"/>
-                    <TextBlock Grid.Column="1"
-                               Text="{Binding TotalRowCount, StringFormat='Total: {0:N0}'}"
-                               VerticalAlignment="Center"
-                               Foreground="#757575"
-                               Margin="0,0,0,8"/>
-                    <TextBlock Grid.Column="2"
-                               Text="{Binding TotalRecords, StringFormat='Sample: {0}'}"
-                               VerticalAlignment="Center"
-                               Foreground="#757575"
-                               Margin="0,0,8,8"/>
-                    <Button Grid.Column="3"
-                            Content="{local:Localize DpRefresh}"
-                            Style="{StaticResource SecondaryButton}"
-                            Command="{Binding RefreshPreviewCommand}"
-                            Margin="0,0,0,8"/>
-                </Grid>
+                <TextBlock Text="{local:Localize DpTitle}" Style="{StaticResource H1}"/>
+                <TextBlock Grid.Row="1" Text="{local:Localize DpSubtitle}" Style="{StaticResource Subtitle}"/>
 
-                <Border BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4" Height="400">
+                <!-- Info bar -->
+                <Border Grid.Row="2" Background="#F5F5F5" CornerRadius="8" Padding="16,10" Margin="0,0,0,16">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"
+                                   Text="{Binding TableName, StringFormat='{}{0}'}"/>
+                        <TextBlock Grid.Column="1" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                   VerticalAlignment="Center" Margin="16,0,0,0"
+                                   Text="{Binding TotalRowCount, StringFormat='Total: {0:N0} records'}"/>
+                        <TextBlock Grid.Column="2" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                   VerticalAlignment="Center" Margin="0,0,16,0"
+                                   Text="{Binding TotalRecords, StringFormat='Sample: {0} rows'}"/>
+                        <Button Grid.Column="3"
+                                Content="{local:Localize DpRefresh}"
+                                Style="{StaticResource SecondaryButton}"
+                                Command="{Binding RefreshPreviewCommand}"
+                                Padding="16,6" MinWidth="0"/>
+                    </Grid>
+                </Border>
+
+                <!-- Data Table -->
+                <Border Grid.Row="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" MinHeight="200">
                     <DataGrid ItemsSource="{Binding PreviewTable.DefaultView}"
                               AutoGenerateColumns="True"
                               IsReadOnly="True"
@@ -53,7 +56,8 @@
                               ScrollViewer.VerticalScrollBarVisibility="Auto"/>
                 </Border>
 
-                <Grid Margin="0,16,0,0">
+                <!-- Navigation -->
+                <Grid Grid.Row="4" Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -68,7 +72,7 @@
                             Command="{Binding NextCommand}"
                             Margin="8,0,0,0"/>
                 </Grid>
-            </StackPanel>
+            </Grid>
         </Border>
     </Grid>
 </UserControl>

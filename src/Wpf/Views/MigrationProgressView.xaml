@@ -10,42 +10,55 @@
         <conv:InverseBooleanConverter x:Key="InverseBool"/>
     </UserControl.Resources>
     <Grid>
-        <Border Style="{StaticResource CardBorder}" MaxWidth="600" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Border Style="{StaticResource PageCard}" MaxWidth="560">
             <StackPanel>
-                <TextBlock Text="{local:Localize MpTitle}"
-                           Style="{StaticResource TitleText}"/>
+                <TextBlock Text="{local:Localize MpTitle}" Style="{StaticResource H1}"
+                           HorizontalAlignment="Center" Margin="0,0,0,24"/>
 
-                <TextBlock Text="{Binding Stage, StringFormat='Stage: {0}'}"
-                           FontSize="16"
-                           FontWeight="SemiBold"
-                           Margin="0,0,0,8"/>
+                <!-- Status Card -->
+                <Border Background="#E8EAF6" CornerRadius="12" Padding="24" Margin="0,0,0,24">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Stage, StringFormat='المرحلة: {0}'}"
+                                   FontSize="18" FontWeight="SemiBold"
+                                   Foreground="{StaticResource PrimaryBrush}"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,0,0,8"/>
+                        <TextBlock Text="{Binding StatusMessage}"
+                                   Style="{StaticResource BodyText}"
+                                   HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
 
-                <TextBlock Text="{Binding StatusMessage}"
-                           Foreground="#757575"
-                           Margin="0,0,0,16"/>
+                <!-- Progress Bar -->
+                <Border Background="#F5F5F5" CornerRadius="12" Padding="24">
+                    <StackPanel>
+                        <ProgressBar Value="{Binding ProgressPercent}"
+                                     Maximum="100"
+                                     Height="12"/>
 
-                <ProgressBar Value="{Binding ProgressPercent}"
-                             Maximum="100"
-                             Height="24"/>
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       Text="{Binding Current, StringFormat='تمت معالجة {0} سجل'}"
+                                       Style="{StaticResource BodyText}"/>
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding ProgressPercent, StringFormat='{}{0:F1}%'}"
+                                       FontSize="15" FontWeight="Bold"
+                                       Foreground="{StaticResource PrimaryBrush}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
 
-                <Grid Margin="0,12,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0"
-                               Text="{Binding Current, StringFormat='Records: {0}'}"
-                               Foreground="#757575"/>
-                    <TextBlock Grid.Column="1"
-                               Text="{Binding ProgressPercent, StringFormat='{}{0:F1}%'}"
-                               Foreground="#1976D2"
-                               FontWeight="Bold"/>
-                </Grid>
-
+                <!-- Cancel -->
                 <Button Content="{local:Localize MpCancel}"
                         Style="{StaticResource DangerButton}"
                         Command="{Binding CancelCommand}"
                         IsEnabled="{Binding CanCancel}"
+                        HorizontalAlignment="Center"
+                        Width="160"
                         Margin="0,24,0,0"/>
             </StackPanel>
         </Border>
