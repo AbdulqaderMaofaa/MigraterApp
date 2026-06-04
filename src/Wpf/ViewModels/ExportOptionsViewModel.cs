@@ -1,0 +1,243 @@
+using System.Windows.Input;
+using Migrix.Application.Interfaces;
+using Migrix.Domain.Enums;
+using Migrix.Wpf.Services;
+using Migrix.Wpf.Views;
+
+namespace Migrix.Wpf.ViewModels;
+
+public sealed class ExportOptionsViewModel : ViewModelBase
+{
+    private readonly NavigationService _navigation;
+    private readonly DialogService _dialog;
+    private readonly MainViewModel _mainVm;
+    private readonly IAppSettingsService _settings;
+    private readonly IErpAuthService _erpAuth;
+
+    private ExportMode _selectedMode = ExportMode.LocalFile;
+    public ExportMode SelectedMode
+    {
+        get => _selectedMode;
+        set
+        {
+            if (!SetProperty(ref _selectedMode, value)) return;
+            _isLocalExport = value == ExportMode.LocalFile;
+            _isApiUpload = value == ExportMode.ApiUpload;
+            _isBoth = value == ExportMode.Both;
+            OnPropertyChanged(nameof(IsLocalExport));
+            OnPropertyChanged(nameof(IsApiUpload));
+            OnPropertyChanged(nameof(IsBoth));
+        }
+    }
+
+    private bool _isLocalExport = true;
+    public bool IsLocalExport
+    {
+        get => _isLocalExport;
+        set
+        {
+            if (!SetProperty(ref _isLocalExport, value) || !value) return;
+            SelectedMode = ExportMode.LocalFile;
+        }
+    }
+
+    private bool _isApiUpload;
+    public bool IsApiUpload
+    {
+        get => _isApiUpload;
+        set
+        {
+            if (!SetProperty(ref _isApiUpload, value) || !value) return;
+            SelectedMode = ExportMode.ApiUpload;
+        }
+    }
+
+    private bool _isBoth;
+    public bool IsBoth
+    {
+        get => _isBoth;
+        set
+        {
+            if (!SetProperty(ref _isBoth, value) || !value) return;
+            SelectedMode = ExportMode.Both;
+        }
+    }
+
+    private string _outputDirectory = string.Empty;
+    public string OutputDirectory
+    {
+        get => _outputDirectory;
+        set => SetProperty(ref _outputDirectory, value);
+    }
+
+    private string _apiUrl = "https://stg.api.getyusr.com";
+    public string ApiUrl
+    {
+        get => _apiUrl;
+        set => SetProperty(ref _apiUrl, value);
+    }
+
+    private string _erpUser = string.Empty;
+    public string ErpUser
+    {
+        get => _erpUser;
+        set => SetProperty(ref _erpUser, value);
+    }
+
+    private string _erpPassword = string.Empty;
+    public string ErpPassword
+    {
+        get => _erpPassword;
+        set => SetProperty(ref _erpPassword, value);
+    }
+
+    private bool _isAuthenticated;
+    public bool IsAuthenticated
+    {
+        get => _isAuthenticated;
+        set
+        {
+            SetProperty(ref _isAuthenticated, value);
+            OnPropertyChanged(nameof(AuthStatusText));
+            OnPropertyChanged(nameof(AuthStatusColor));
+        }
+    }
+
+    private bool _isSigningIn;
+    public bool IsSigningIn
+    {
+        get => _isSigningIn;
+        set => SetProperty(ref _isSigningIn, value);
+    }
+
+    public string AuthStatusText => IsAuthenticated
+        ? LocalizationService.Instance["EoApiConnected"]
+        : LocalizationService.Instance["EoApiNotConnected"];
+
+    public string AuthStatusColor => IsAuthenticated ? "#388E3C" : "#F57C00";
+
+    public ICommand BrowseOutputCommand { get; }
+    public ICommand SignInCommand { get; }
+    public ICommand SignOutCommand { get; }
+    public ICommand StartMigrationCommand { get; }
+    public ICommand BackCommand { get; }
+
+    public ExportOptionsViewModel(
+        NavigationService navigation,
+        DialogService dialog,
+        MainViewModel mainVm,
+        IAppSettingsService settings,
+        IErpAuthService erpAuth)
+    {
+        _navigation = navigation;
+        _dialog = dialog;
+        _mainVm = mainVm;
+        _settings = settings;
+        _erpAuth = erpAuth;
+
+        BrowseOutputCommand = new RelayCommand(_ => BrowseOutput());
+        SignInCommand = new AsyncRelayCommand(async _ => await SignInAsync());
+        SignOutCommand = new AsyncRelayCommand(async _ => await SignOutAsync());
+        StartMigrationCommand = new RelayCommand(_ => StartMigration());
+        BackCommand = new RelayCommand(_ => _navigation.NavigateTo<TemplateSelectionView>());
+
+        RestoreSettings();
+    }
+
+    private void RestoreSettings()
+    {
+        var s = _settings.Current;
+        if (s.LastExportMode.HasValue)
+            _selectedMode = s.LastExportMode.Value;
+        if (!string.IsNullOrWhiteSpace(s.LastOutputDirectory))
+            _outputDirectory = s.LastOutputDirectory;
+
+        _apiUrl = !string.IsNullOrWhiteSpace(s.ErpApiBaseUrl)
+            ? s.ErpApiBaseUrl
+            : "https://stg.api.getyusr.com";
+
+        _erpUser = s.ErpUserIdentifier ?? "";
+
+        _erpPassword = s.ErpPasswordEncrypted ?? "";
+
+        IsAuthenticated = _erpAuth.IsAuthenticated;
+    }
+
+    private async Task SignInAsync()
+    {
+        if (string.IsNullOrWhiteSpace(ErpUser))
+        {
+            _dialog.ShowWarning("يرجى إدخال البريد الإلكتروني لنظام Yusr");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(ErpPassword))
+        {
+            _dialog.ShowWarning("يرجى إدخال كلمة المرور لنظام Yusr");
+            return;
+        }
+
+        IsSigningIn = true;
+        StatusMessage = "جارٍ تسجيل الدخول إلى Yusr...";
+
+        try
+        {
+            await _erpAuth.SignInAsync(ErpUser, ErpPassword);
+            IsAuthenticated = true;
+            StatusMessage = "تم تسجيل الدخول إلى Yusr بنجاح";
+
+            var s = _settings.Current;
+            s.ErpUserIdentifier = ErpUser;
+            s.ErpPasswordEncrypted = ErpPassword;
+            s.ErpApiBaseUrl = ApiUrl;
+            _ = _settings.SaveAsync();
+        }
+        catch (Exception ex)
+        {
+            IsAuthenticated = false;
+            _dialog.ShowError($"فشل تسجيل الدخول إلى Yusr: {ex.Message}");
+            StatusMessage = "فشل تسجيل الدخول";
+        }
+        finally
+        {
+            IsSigningIn = false;
+        }
+    }
+
+    private async Task SignOutAsync()
+    {
+        await _erpAuth.SignOutAsync();
+        IsAuthenticated = false;
+        StatusMessage = "تم تسجيل الخروج من Yusr";
+    }
+
+    private void BrowseOutput()
+    {
+        var path = _dialog.ShowSaveFileDialog("Migration_Output.xlsx");
+        if (path != null)
+            OutputDirectory = System.IO.Path.GetDirectoryName(path) ?? string.Empty;
+    }
+
+    private void StartMigration()
+    {
+        if ((IsApiUpload || IsBoth) && !IsAuthenticated)
+        {
+            _dialog.ShowWarning("يرجى تسجيل الدخول إلى Yusr أولاً قبل رفع البيانات.");
+            return;
+        }
+
+        var request = _mainVm.CurrentRequest;
+        request.ExportMode = SelectedMode;
+        request.OutputDirectory = OutputDirectory;
+        request.ApiBaseUrl = ApiUrl;
+
+        var s = _settings.Current;
+        s.LastExportMode = SelectedMode;
+        s.LastOutputDirectory = OutputDirectory;
+        s.ErpApiBaseUrl = ApiUrl;
+        s.ErpUserIdentifier = ErpUser;
+        s.ErpPasswordEncrypted = ErpPassword;
+        _ = _settings.SaveAsync();
+
+        _navigation.NavigateTo<MigrationProgressView>();
+    }
+}

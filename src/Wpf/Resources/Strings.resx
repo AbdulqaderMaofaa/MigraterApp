@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="AppTitle" xml:space="preserve"><value>Migrix</value></data>
+  <data name="StatusReady" xml:space="preserve"><value>Ready</value></data>
+  <data name="Language" xml:space="preserve"><value>Language</value></data>
+
+  <data name="StepConnection" xml:space="preserve"><value>Connection</value></data>
+  <data name="StepPreview" xml:space="preserve"><value>Preview</value></data>
+  <data name="StepMapping" xml:space="preserve"><value>Mapping</value></data>
+  <data name="StepTemplate" xml:space="preserve"><value>Template</value></data>
+  <data name="StepExport" xml:space="preserve"><value>Export</value></data>
+  <data name="StepMigration" xml:space="preserve"><value>Migration</value></data>
+  <data name="StepResult" xml:space="preserve"><value>Result</value></data>
+
+  <data name="WelcomeTitle" xml:space="preserve"><value>Welcome to Data Migration Tool</value></data>
+  <data name="WelcomeSubtitle" xml:space="preserve"><value>Transfer data from your legacy desktop database to the modern ERP system. Follow the step-by-step workflow to configure, map, and execute your migration.</value></data>
+  <data name="QuickStart" xml:space="preserve"><value>Quick Start</value></data>
+  <data name="QuickStartSteps" xml:space="preserve"><value>1. Configure legacy database connection&#x0a;2. Preview and select data&#x0a;3. Map fields to ERP structure&#x0a;4. Download Excel template&#x0a;5. Execute migration&#x0a;6. Export or upload results</value></data>
+  <data name="StartNewMigration" xml:space="preserve"><value>Start New Migration</value></data>
+  <data name="ContinuePreviousJob" xml:space="preserve"><value>Continue Previous Job</value></data>
+  <data name="ViewLogs" xml:space="preserve"><value>View Logs</value></data>
+
+  <data name="DsTitle" xml:space="preserve"><value>Database Connection</value></data>
+  <data name="DsSubtitle" xml:space="preserve"><value>Configure your legacy database connection details.</value></data>
+  <data name="DsServer" xml:space="preserve"><value>Server Address</value></data>
+  <data name="DsDatabase" xml:space="preserve"><value>Database Name</value></data>
+  <data name="DsUseWindowsAuth" xml:space="preserve"><value>Use Windows Authentication</value></data>
+  <data name="DsUserId" xml:space="preserve"><value>User ID</value></data>
+  <data name="DsPassword" xml:space="preserve"><value>Password</value></data>
+  <data name="DsTestConnection" xml:space="preserve"><value>Test Connection</value></data>
+  <data name="DsSelectTable" xml:space="preserve"><value>Select Source Table</value></data>
+  <data name="DsNext" xml:space="preserve"><value>Next →</value></data>
+
+  <data name="DpTitle" xml:space="preserve"><value>Data Preview</value></data>
+  <data name="DpSubtitle" xml:space="preserve"><value>Review sample data before proceeding with migration.</value></data>
+  <data name="DpRecords" xml:space="preserve"><value>Records: {0}</value></data>
+  <data name="DpRefresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="DpBack" xml:space="preserve"><value>← Back</value></data>
+  <data name="DpNext" xml:space="preserve"><value>Next →</value></data>
+
+  <data name="McTitle" xml:space="preserve"><value>Field Mapping</value></data>
+  <data name="McSubtitle" xml:space="preserve"><value>Map source fields to target ERP structure.</value></data>
+  <data name="McAutoMap" xml:space="preserve"><value>Auto-Map</value></data>
+  <data name="McAddMapping" xml:space="preserve"><value>Add Mapping</value></data>
+  <data name="McRemove" xml:space="preserve"><value>Remove</value></data>
+  <data name="McSourceField" xml:space="preserve"><value>Source Field</value></data>
+  <data name="McTargetField" xml:space="preserve"><value>Target Field</value></data>
+  <data name="McDataType" xml:space="preserve"><value>Data Type</value></data>
+  <data name="McRequired" xml:space="preserve"><value>Required</value></data>
+  <data name="McDefault" xml:space="preserve"><value>Default</value></data>
+  <data name="McBack" xml:space="preserve"><value>← Back</value></data>
+  <data name="McSaveProfile" xml:space="preserve"><value>Save Profile</value></data>
+  <data name="McNext" xml:space="preserve"><value>Next →</value></data>
+
+  <data name="TsTitle" xml:space="preserve"><value>Excel Template</value></data>
+  <data name="TsSubtitle" xml:space="preserve"><value>Select and download the Excel template for your migration.</value></data>
+  <data name="TsRefreshTemplates" xml:space="preserve"><value>Refresh Templates</value></data>
+  <data name="TsLoadFromFile" xml:space="preserve"><value>Load from File...</value></data>
+  <data name="TsName" xml:space="preserve"><value>Template Name</value></data>
+  <data name="TsVersion" xml:space="preserve"><value>Version</value></data>
+  <data name="TsDescription" xml:space="preserve"><value>Description</value></data>
+  <data name="TsDownloadTemplate" xml:space="preserve"><value>Download Selected Template</value></data>
+  <data name="TsBack" xml:space="preserve"><value>← Back</value></data>
+  <data name="TsNext" xml:space="preserve"><value>Next →</value></data>
+
+  <data name="EoTitle" xml:space="preserve"><value>Export Options</value></data>
+  <data name="EoSubtitle" xml:space="preserve"><value>Choose how to export your migrated data.</value></data>
+  <data name="EoLocalFile" xml:space="preserve"><value>Save as Excel file locally</value></data>
+  <data name="EoApiUpload" xml:space="preserve"><value>Upload directly to ERP API</value></data>
+  <data name="EoBoth" xml:space="preserve"><value>Both (save locally and upload)</value></data>
+  <data name="EoExportMode" xml:space="preserve"><value>Export Mode: {0}</value></data>
+  <data name="EoBack" xml:space="preserve"><value>← Back</value></data>
+  <data name="EoStartMigration" xml:space="preserve"><value>Start Migration</value></data>
+
+  <data name="MpTitle" xml:space="preserve"><value>Migration Progress</value></data>
+  <data name="MpStage" xml:space="preserve"><value>Stage: {0}</value></data>
+  <data name="MpRecords" xml:space="preserve"><value>Records: {0}</value></data>
+  <data name="MpCancel" xml:space="preserve"><value>Cancel</value></data>
+
+  <data name="MrTitle" xml:space="preserve"><value>Migration Complete</value></data>
+  <data name="MrTotalRecords" xml:space="preserve"><value>Total Records:</value></data>
+  <data name="MrProcessed" xml:space="preserve"><value>Processed:</value></data>
+  <data name="MrFailed" xml:space="preserve"><value>Failed:</value></data>
+  <data name="MrDuration" xml:space="preserve"><value>Duration:</value></data>
+  <data name="MrOpenFile" xml:space="preserve"><value>Open File</value></data>
+  <data name="MrStartNew" xml:space="preserve"><value>Start New</value></data>
+  <data name="MrClose" xml:space="preserve"><value>Close</value></data>
+
+  <data name="IhTitle" xml:space="preserve"><value>Import History</value></data>
+  <data name="IhSubtitle" xml:space="preserve"><value>View previous import operations.</value></data>
+  <data name="IhDate" xml:space="preserve"><value>Date</value></data>
+  <data name="IhTable" xml:space="preserve"><value>Table</value></data>
+  <data name="IhTemplate" xml:space="preserve"><value>Template</value></data>
+  <data name="IhRecords" xml:space="preserve"><value>Records</value></data>
+  <data name="IhFailed" xml:space="preserve"><value>Failed</value></data>
+  <data name="IhStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="IhExport" xml:space="preserve"><value>Export</value></data>
+  <data name="IhBack" xml:space="preserve"><value>← Back</value></data>
+  <data name="IhRefresh" xml:space="preserve"><value>↻ Refresh</value></data>
+  <data name="IhClearAll" xml:space="preserve"><value>Clear All</value></data>
+
+  <data name="SsTitle" xml:space="preserve"><value>Application Data Storage</value></data>
+  <data name="SsSubtitle" xml:space="preserve"><value>Manage where application data is stored.</value></data>
+  <data name="SsCurrentLocation" xml:space="preserve"><value>Current Location</value></data>
+  <data name="SsOpenFolder" xml:space="preserve"><value>Open Folder</value></data>
+  <data name="SsStorageMode" xml:space="preserve"><value>Storage Mode</value></data>
+  <data name="SsDefaultLocation" xml:space="preserve"><value>Default Location</value></data>
+  <data name="SsCustomLocation" xml:space="preserve"><value>Custom Location</value></data>
+  <data name="SsBrowse" xml:space="preserve"><value>Browse</value></data>
+  <data name="SsApplyCustom" xml:space="preserve"><value>Apply Custom Location</value></data>
+  <data name="SsDataManagement" xml:space="preserve"><value>Data Management</value></data>
+  <data name="SsCreateBackup" xml:space="preserve"><value>Create Backup</value></data>
+  <data name="SsRestoreBackup" xml:space="preserve"><value>Restore Backup</value></data>
+  <data name="SsRefresh" xml:space="preserve"><value>↻ Refresh</value></data>
+  <data name="SsResetDefault" xml:space="preserve"><value>Reset to Default</value></data>
+  <data name="SsStorageInfo" xml:space="preserve"><value>Storage Information</value></data>
+  <data name="SsBack" xml:space="preserve"><value>← Back</value></data>
+
+  <data name="TestingConnection" xml:space="preserve"><value>Testing connection...</value></data>
+  <data name="ConnectionSuccess" xml:space="preserve"><value>Connection successful.</value></data>
+  <data name="ConnectionFailed" xml:space="preserve"><value>Connection failed.</value></data>
+  <data name="LoadingTables" xml:space="preserve"><value>Loading tables...</value></data>
+  <data name="TablesFound" xml:space="preserve"><value>Found {0} tables.</value></data>
+  <data name="LoadingPreview" xml:space="preserve"><value>Loading preview data...</value></data>
+  <data name="PreviewLoaded" xml:space="preserve"><value>Loaded {0} sample records.</value></data>
+  <data name="NoTableSelected" xml:space="preserve"><value>Please select a source table.</value></data>
+</root>

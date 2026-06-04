@@ -1,0 +1,362 @@
+using System.Collections.ObjectModel;
+using System.Windows.Input;
+using Migrix.Application.DTOs;
+using Migrix.Application.Interfaces;
+using Migrix.Domain.Entities;
+using Migrix.Wpf.Services;
+using Migrix.Wpf.Views;
+
+namespace Migrix.Wpf.ViewModels;
+
+public sealed class MappingConfigViewModel : ViewModelBase
+{
+    private readonly IMappingConfigurationService _mappingService;
+    private readonly IAssistantService _assistant;
+    private readonly IMigrationLogger _logger;
+    private readonly NavigationService _navigation;
+    private readonly DialogService _dialog;
+    private readonly ISchemaCacheService _schemaCache;
+    private readonly MainViewModel _mainVm;
+
+    public ObservableCollection<FieldMappingDto> FieldMappings { get; } = [];
+
+    private FieldMappingDto _selectedMapping = null!;
+    public FieldMappingDto SelectedMapping
+    {
+        get => _selectedMapping;
+        set => SetProperty(ref _selectedMapping, value);
+    }
+
+    private string _sourceTableName = string.Empty;
+    public string SourceTableName
+    {
+        get => _sourceTableName;
+        set => SetProperty(ref _sourceTableName, value);
+    }
+
+    private bool _suggestionAvailable;
+    public bool SuggestionAvailable
+    {
+        get => _suggestionAvailable;
+        set => SetProperty(ref _suggestionAvailable, value);
+    }
+
+    private string _suggestionText = string.Empty;
+    public string SuggestionText
+    {
+        get => _suggestionText;
+        set => SetProperty(ref _suggestionText, value);
+    }
+
+    private MappingConfigurationDto? _suggestedProfile;
+    private string _currentTableName = string.Empty;
+
+    public ICommand AutoMapCommand { get; }
+    public ICommand AddMappingCommand { get; }
+    public ICommand RemoveMappingCommand { get; }
+    public ICommand LoadProfileCommand { get; }
+    public ICommand SaveProfileCommand { get; }
+    public ICommand AcceptSuggestionCommand { get; }
+    public ICommand IgnoreSuggestionCommand { get; }
+    public ICommand NextCommand { get; }
+    public ICommand BackCommand { get; }
+
+    public MappingConfigViewModel(
+        IMappingConfigurationService mappingService,
+        IAssistantService assistant,
+        IMigrationLogger logger,
+        NavigationService navigation,
+        DialogService dialog,
+        ISchemaCacheService schemaCache,
+        MainViewModel mainVm)
+    {
+        _mappingService = mappingService;
+        _assistant = assistant;
+        _logger = logger;
+        _navigation = navigation;
+        _dialog = dialog;
+        _schemaCache = schemaCache;
+        _mainVm = mainVm;
+
+        AutoMapCommand = new AsyncRelayCommand(async _ => await AutoMapAsync());
+        AddMappingCommand = new RelayCommand(_ => AddMapping());
+        RemoveMappingCommand = new RelayCommand(_ => RemoveMapping(), _ => SelectedMapping != null);
+        LoadProfileCommand = new AsyncRelayCommand(async _ => await LoadProfilesAsync());
+        SaveProfileCommand = new AsyncRelayCommand(async _ => await SaveProfileAsync());
+        AcceptSuggestionCommand = new RelayCommand(_ => AcceptSuggestion());
+        IgnoreSuggestionCommand = new RelayCommand(_ => IgnoreSuggestion());
+        NextCommand = new RelayCommand(_ => _navigation.NavigateTo<TemplateSelectionView>());
+        BackCommand = new RelayCommand(_ => _navigation.NavigateTo<DataPreviewView>());
+
+        LoadSourceColumns();
+    }
+
+    private void LoadSourceColumns()
+    {
+        var config = _mainVm.CurrentRequest.ConnectionConfig;
+        var tableName = _mainVm.CurrentRequest.LegacyTableName;
+        if (config == null || string.IsNullOrWhiteSpace(tableName)) return;
+
+        SourceTableName = tableName;
+        var key = _schemaCache.BuildKey(config);
+        var schema = _schemaCache.TryGetTable(key, tableName);
+        if (schema == null) return;
+
+        foreach (var col in schema.Columns)
+        {
+            FieldMappings.Add(new FieldMappingDto
+            {
+                SourceField = col.ColumnName,
+                TargetField = "",
+                DataType = MapDataType(col.DataType),
+                IsRequired = !col.IsNullable || col.IsPrimaryKey,
+                OrdinalPosition = col.OrdinalPosition
+            });
+        }
+
+        StatusMessage = $"Loaded {schema.Columns.Count} columns from '{tableName}'.";
+        _ = CheckForSuggestionsAsync(tableName);
+    }
+
+    public async Task CheckForSuggestionsAsync(string tableName)
+    {
+        _currentTableName = tableName;
+        SourceTableName = tableName;
+
+        try
+        {
+            var profiles = await _assistant.FindMatchingProfilesAsync(tableName);
+            var matching = profiles.Count > 0 ? profiles[0] : null;
+
+            if (matching != null)
+            {
+                _suggestedProfile = matching;
+                SuggestionText = $"Use saved profile '{matching.ProfileName}' for table '{tableName}'?";
+                SuggestionAvailable = true;
+            }
+            else
+            {
+                SuggestionAvailable = false;
+            }
+        }
+        catch
+        {
+            SuggestionAvailable = false;
+        }
+    }
+
+    private Task AutoMapAsync()
+    {
+        if (FieldMappings.Count == 0)
+        {
+            _dialog.ShowWarning("No source columns loaded. Go back and select a table first.");
+            return Task.CompletedTask;
+        }
+
+        IsBusy = true;
+        StatusMessage = "Auto-mapping fields...";
+
+        try
+        {
+            var erpFieldNames = _mainVm.CurrentRequest.ErpEntityName ?? "Entity";
+            _logger.LogInfo($"Auto-mapping {FieldMappings.Count} fields to '{erpFieldNames}'");
+
+            foreach (var mapping in FieldMappings)
+                mapping.TargetField = SuggestTargetField(mapping.SourceField);
+
+            StatusMessage = $"Auto-mapped {FieldMappings.Count} fields.";
+        }
+        catch (Exception ex)
+        {
+            _dialog.ShowError($"Auto-map failed: {ex.Message}");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private static string SuggestTargetField(string sourceField)
+    {
+        var common = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["id"] = "Id",
+            ["name"] = "Name",
+            ["code"] = "Code",
+            ["title"] = "Title",
+            ["description"] = "Description",
+            ["createddate"] = "CreatedAt",
+            ["modifieddate"] = "UpdatedAt",
+            ["createdby"] = "CreatedBy",
+            ["modifiedby"] = "UpdatedBy",
+            ["isactive"] = "IsActive",
+            ["isdeleted"] = "IsDeleted",
+            ["deleteddate"] = "DeletedAt",
+            ["email"] = "Email",
+            ["phone"] = "Phone",
+            ["mobile"] = "Mobile",
+            ["address"] = "Address",
+            ["city"] = "City",
+            ["country"] = "Country",
+            ["postalcode"] = "PostalCode",
+            ["status"] = "Status",
+            ["type"] = "Type",
+            ["category"] = "Category",
+            ["parentid"] = "ParentId",
+            ["customerid"] = "CustomerId",
+            ["orderid"] = "OrderId",
+            ["productid"] = "ProductId",
+            ["userid"] = "UserId",
+            ["roleid"] = "RoleId",
+            ["groupid"] = "GroupId",
+            ["companyid"] = "CompanyId",
+            ["branchid"] = "BranchId",
+            ["notes"] = "Notes",
+            ["comments"] = "Comments",
+            ["remark"] = "Remarks",
+            ["date"] = "Date",
+            ["startdate"] = "StartDate",
+            ["enddate"] = "EndDate",
+            ["duedate"] = "DueDate",
+            ["amount"] = "Amount",
+            ["quantity"] = "Quantity",
+            ["price"] = "Price",
+            ["total"] = "Total",
+            ["discount"] = "Discount",
+            ["tax"] = "Tax",
+            ["currency"] = "Currency",
+            ["exchangerate"] = "ExchangeRate",
+            ["reference"] = "Reference",
+            ["documentno"] = "DocumentNumber",
+            ["batchno"] = "BatchNumber",
+            ["serialno"] = "SerialNumber",
+            ["accountno"] = "AccountNumber",
+        };
+
+        var key = sourceField.Replace("_", "").Replace("-", "").Trim();
+        return common.TryGetValue(key, out var mapped) ? mapped : ToPascalCase(sourceField);
+    }
+
+    private static string ToPascalCase(string input)
+    {
+        if (string.IsNullOrEmpty(input)) return input;
+        var parts = input.Split(['_', '-', ' '], StringSplitOptions.RemoveEmptyEntries);
+        return string.Concat(parts.Select(p =>
+            p.Length > 0 ? char.ToUpper(p[0]) + p[1..].ToLower() : ""));
+    }
+
+    private static string MapDataType(string dbType)
+    {
+        return dbType.ToLowerInvariant() switch
+        {
+            "int" or "bigint" or "smallint" or "tinyint" => "Number",
+            "decimal" or "numeric" or "float" or "real" or "money" => "Decimal",
+            "bit" or "boolean" or "bool" => "Boolean",
+            "date" or "datetime" or "datetime2" or "smalldatetime" or "timestamp" => "DateTime",
+            "char" or "varchar" or "nvarchar" or "text" or "ntext" => "String",
+            "uniqueidentifier" or "uuid" or "guid" => "Guid",
+            _ => "String"
+        };
+    }
+
+    private void AddMapping()
+    {
+        FieldMappings.Add(new FieldMappingDto
+        {
+            SourceField = "newField",
+            TargetField = "newField",
+            DataType = "String",
+            OrdinalPosition = FieldMappings.Count
+        });
+    }
+
+    private void RemoveMapping()
+    {
+        if (SelectedMapping != null)
+            FieldMappings.Remove(SelectedMapping);
+    }
+
+    private void AcceptSuggestion()
+    {
+        if (_suggestedProfile == null) return;
+
+        FieldMappings.Clear();
+        foreach (var mapping in _suggestedProfile.FieldMappings)
+            FieldMappings.Add(mapping);
+
+        SuggestionAvailable = false;
+        StatusMessage = $"Loaded profile '{_suggestedProfile.ProfileName}'.";
+    }
+
+    private void IgnoreSuggestion()
+    {
+        SuggestionAvailable = false;
+        _suggestedProfile = null!;
+        StatusMessage = "Suggestion ignored. You can save a new profile.";
+    }
+
+    private async Task LoadProfilesAsync()
+    {
+        try
+        {
+            var profiles = await _mappingService.GetProfilesAsync();
+            var names = profiles.Select(p => p.Name).ToList();
+
+            if (names.Count == 0)
+            {
+                _dialog.ShowInfo("No saved profiles found.");
+                return;
+            }
+
+            var chosen = _dialog.ShowSelection("Select a profile:", names);
+            if (chosen == null) return;
+
+            var profile = profiles.First(p => p.Name == chosen);
+            FieldMappings.Clear();
+            foreach (var r in profile.MappingRules)
+                FieldMappings.Add(new FieldMappingDto
+                {
+                    SourceField = r.SourceField,
+                    TargetField = r.TargetField,
+                    DataType = r.DataType.ToString(),
+                    DefaultValue = r.DefaultValue,
+                    IsRequired = r.IsRequired,
+                    TransformationExpression = r.TransformationExpression,
+                    OrdinalPosition = r.OrdinalPosition
+                });
+
+            StatusMessage = $"Loaded profile '{chosen}'.";
+        }
+        catch (Exception ex)
+        {
+            _dialog.ShowError($"Failed to load profiles: {ex.Message}");
+        }
+    }
+
+    private async Task SaveProfileAsync()
+    {
+        try
+        {
+            var name = _dialog.ShowInput("Enter profile name:", $"{SourceTableName} Mapping");
+            if (string.IsNullOrWhiteSpace(name)) return;
+
+            var config = new MappingConfigurationDto
+            {
+                ProfileName = name,
+                LegacyTableName = SourceTableName,
+                ErpEntityName = "ErpEntity",
+                TemplateId = "template-id",
+                FieldMappings = [.. FieldMappings]
+            };
+
+            await _mappingService.CreateProfileAsync(config);
+            _dialog.ShowInfo($"Profile '{name}' saved.");
+        }
+        catch (Exception ex)
+        {
+            _dialog.ShowError($"Failed to save profile: {ex.Message}");
+        }
+    }
+}

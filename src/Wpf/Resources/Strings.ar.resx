@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="AppTitle" xml:space="preserve"><value>Migrix</value></data>
+  <data name="StatusReady" xml:space="preserve"><value>جاهز</value></data>
+  <data name="Language" xml:space="preserve"><value>اللغة</value></data>
+
+  <data name="StepConnection" xml:space="preserve"><value>الاتصال</value></data>
+  <data name="StepPreview" xml:space="preserve"><value>معاينة</value></data>
+  <data name="StepMapping" xml:space="preserve"><value>تخطيط</value></data>
+  <data name="StepTemplate" xml:space="preserve"><value>قالب</value></data>
+  <data name="StepExport" xml:space="preserve"><value>تصدير</value></data>
+  <data name="StepMigration" xml:space="preserve"><value>ترحيل</value></data>
+  <data name="StepResult" xml:space="preserve"><value>النتيجة</value></data>
+
+  <data name="WelcomeTitle" xml:space="preserve"><value>مرحباً بك في أداة ترحيل البيانات</value></data>
+  <data name="WelcomeSubtitle" xml:space="preserve"><value>انقل بياناتك من قاعدة البيانات القديمة إلى نظام ERP الحديث. اتبع سير العمل خطوة بخطوة لتكوين وتعيين وتنفيذ عملية الترحيل.</value></data>
+  <data name="QuickStart" xml:space="preserve"><value>بداية سريعة</value></data>
+  <data name="QuickStartSteps" xml:space="preserve"><value>1. تكوين اتصال قاعدة البيانات القديمة&#x0a;2. معاينة واختيار البيانات&#x0a;3. تعيين الحقول لهيكل ERP&#x0a;4. تنزيل قالب Excel&#x0a;5. تنفيذ الترحيل&#x0a;6. تصدير أو رفع النتائج</value></data>
+  <data name="StartNewMigration" xml:space="preserve"><value>بدء ترحيل جديد</value></data>
+  <data name="ContinuePreviousJob" xml:space="preserve"><value>متابعة المهمة السابقة</value></data>
+  <data name="ViewLogs" xml:space="preserve"><value>عرض السجلات</value></data>
+
+  <data name="DsTitle" xml:space="preserve"><value>اتصال قاعدة البيانات</value></data>
+  <data name="DsSubtitle" xml:space="preserve"><value>قم بتكوين تفاصيل اتصال قاعدة البيانات القديمة.</value></data>
+  <data name="DsServer" xml:space="preserve"><value>عنوان الخادم</value></data>
+  <data name="DsDatabase" xml:space="preserve"><value>اسم قاعدة البيانات</value></data>
+  <data name="DsUseWindowsAuth" xml:space="preserve"><value>استخدام مصادقة ويندوز</value></data>
+  <data name="DsUserId" xml:space="preserve"><value>معرف المستخدم</value></data>
+  <data name="DsPassword" xml:space="preserve"><value>كلمة المرور</value></data>
+  <data name="DsTestConnection" xml:space="preserve"><value>اختبار الاتصال</value></data>
+  <data name="DsSelectTable" xml:space="preserve"><value>اختر جدول المصدر</value></data>
+  <data name="DsNext" xml:space="preserve"><value>التالي ←</value></data>
+
+  <data name="DpTitle" xml:space="preserve"><value>معاينة البيانات</value></data>
+  <data name="DpSubtitle" xml:space="preserve"><value>راجع عينة من البيانات قبل المتابعة.</value></data>
+  <data name="DpRecords" xml:space="preserve"><value>السجلات: {0}</value></data>
+  <data name="DpRefresh" xml:space="preserve"><value>تحديث</value></data>
+  <data name="DpBack" xml:space="preserve"><value>→ رجوع</value></data>
+  <data name="DpNext" xml:space="preserve"><value>التالي ←</value></data>
+
+  <data name="McTitle" xml:space="preserve"><value>تخطيط الحقول</value></data>
+  <data name="McSubtitle" xml:space="preserve"><value>قم بتعيين حقول المصدر لهيكل ERP الهدف.</value></data>
+  <data name="McAutoMap" xml:space="preserve"><value>تعيين تلقائي</value></data>
+  <data name="McAddMapping" xml:space="preserve"><value>إضافة تعيين</value></data>
+  <data name="McRemove" xml:space="preserve"><value>حذف</value></data>
+  <data name="McSourceField" xml:space="preserve"><value>حقل المصدر</value></data>
+  <data name="McTargetField" xml:space="preserve"><value>الحقل الهدف</value></data>
+  <data name="McDataType" xml:space="preserve"><value>نوع البيانات</value></data>
+  <data name="McRequired" xml:space="preserve"><value>إلزامي</value></data>
+  <data name="McDefault" xml:space="preserve"><value>افتراضي</value></data>
+  <data name="McBack" xml:space="preserve"><value>→ رجوع</value></data>
+  <data name="McSaveProfile" xml:space="preserve"><value>حفظ الملف الشخصي</value></data>
+  <data name="McNext" xml:space="preserve"><value>التالي ←</value></data>
+
+  <data name="TsTitle" xml:space="preserve"><value>قالب Excel</value></data>
+  <data name="TsSubtitle" xml:space="preserve"><value>اختر وتنزيل قالب Excel للترحيل.</value></data>
+  <data name="TsRefreshTemplates" xml:space="preserve"><value>تحديث القوالب</value></data>
+  <data name="TsLoadFromFile" xml:space="preserve"><value>تحميل من ملف...</value></data>
+  <data name="TsName" xml:space="preserve"><value>اسم القالب</value></data>
+  <data name="TsVersion" xml:space="preserve"><value>الإصدار</value></data>
+  <data name="TsDescription" xml:space="preserve"><value>الوصف</value></data>
+  <data name="TsDownloadTemplate" xml:space="preserve"><value>تنزيل القالب المحدد</value></data>
+  <data name="TsBack" xml:space="preserve"><value>→ رجوع</value></data>
+  <data name="TsNext" xml:space="preserve"><value>التالي ←</value></data>
+
+  <data name="EoTitle" xml:space="preserve"><value>خيارات التصدير</value></data>
+  <data name="EoSubtitle" xml:space="preserve"><value>اختر كيفية تصدير البيانات المرحّلة.</value></data>
+  <data name="EoLocalFile" xml:space="preserve"><value>حفظ كملف Excel محلياً</value></data>
+  <data name="EoApiUpload" xml:space="preserve"><value>رفع مباشرة إلى API النظام</value></data>
+  <data name="EoBoth" xml:space="preserve"><value>كلاهما (حفظ محلياً ورفع)</value></data>
+  <data name="EoExportMode" xml:space="preserve"><value>وضع التصدير: {0}</value></data>
+  <data name="EoBack" xml:space="preserve"><value>→ رجوع</value></data>
+  <data name="EoStartMigration" xml:space="preserve"><value>بدء الترحيل</value></data>
+
+  <data name="MpTitle" xml:space="preserve"><value>تقدم الترحيل</value></data>
+  <data name="MpStage" xml:space="preserve"><value>المرحلة: {0}</value></data>
+  <data name="MpRecords" xml:space="preserve"><value>السجلات: {0}</value></data>
+  <data name="MpCancel" xml:space="preserve"><value>إلغاء</value></data>
+
+  <data name="MrTitle" xml:space="preserve"><value>اكتمل الترحيل</value></data>
+  <data name="MrTotalRecords" xml:space="preserve"><value>إجمالي السجلات:</value></data>
+  <data name="MrProcessed" xml:space="preserve"><value>تمت المعالجة:</value></data>
+  <data name="MrFailed" xml:space="preserve"><value>فشل:</value></data>
+  <data name="MrDuration" xml:space="preserve"><value>المدة:</value></data>
+  <data name="MrOpenFile" xml:space="preserve"><value>فتح الملف</value></data>
+  <data name="MrStartNew" xml:space="preserve"><value>بدء جديد</value></data>
+  <data name="MrClose" xml:space="preserve"><value>إغلاق</value></data>
+
+  <data name="IhTitle" xml:space="preserve"><value>سجل الترحيل</value></data>
+  <data name="IhSubtitle" xml:space="preserve"><value>عرض عمليات الترحيل السابقة.</value></data>
+  <data name="IhDate" xml:space="preserve"><value>التاريخ</value></data>
+  <data name="IhTable" xml:space="preserve"><value>الجدول</value></data>
+  <data name="IhTemplate" xml:space="preserve"><value>القالب</value></data>
+  <data name="IhRecords" xml:space="preserve"><value>السجلات</value></data>
+  <data name="IhFailed" xml:space="preserve"><value>فشل</value></data>
+  <data name="IhStatus" xml:space="preserve"><value>الحالة</value></data>
+  <data name="IhExport" xml:space="preserve"><value>تصدير</value></data>
+  <data name="IhBack" xml:space="preserve"><value>→ رجوع</value></data>
+  <data name="IhRefresh" xml:space="preserve"><value>↻ تحديث</value></data>
+  <data name="IhClearAll" xml:space="preserve"><value>مسح الكل</value></data>
+
+  <data name="SsTitle" xml:space="preserve"><value>تخزين بيانات التطبيق</value></data>
+  <data name="SsSubtitle" xml:space="preserve"><value>إدارة مكان تخزين بيانات التطبيق.</value></data>
+  <data name="SsCurrentLocation" xml:space="preserve"><value>الموقع الحالي</value></data>
+  <data name="SsOpenFolder" xml:space="preserve"><value>فتح المجلد</value></data>
+  <data name="SsStorageMode" xml:space="preserve"><value>وضع التخزين</value></data>
+  <data name="SsDefaultLocation" xml:space="preserve"><value>الموقع الافتراضي</value></data>
+  <data name="SsCustomLocation" xml:space="preserve"><value>موقع مخصص</value></data>
+  <data name="SsBrowse" xml:space="preserve"><value>تصفح</value></data>
+  <data name="SsApplyCustom" xml:space="preserve"><value>تطبيق الموقع المخصص</value></data>
+  <data name="SsDataManagement" xml:space="preserve"><value>إدارة البيانات</value></data>
+  <data name="SsCreateBackup" xml:space="preserve"><value>إنشاء نسخة احتياطية</value></data>
+  <data name="SsRestoreBackup" xml:space="preserve"><value>استعادة نسخة احتياطية</value></data>
+  <data name="SsRefresh" xml:space="preserve"><value>↻ تحديث</value></data>
+  <data name="SsResetDefault" xml:space="preserve"><value>إعادة تعيين إلى الافتراضي</value></data>
+  <data name="SsStorageInfo" xml:space="preserve"><value>معلومات التخزين</value></data>
+  <data name="SsBack" xml:space="preserve"><value>→ رجوع</value></data>
+
+  <data name="TestingConnection" xml:space="preserve"><value>جاري اختبار الاتصال...</value></data>
+  <data name="ConnectionSuccess" xml:space="preserve"><value>تم الاتصال بنجاح.</value></data>
+  <data name="ConnectionFailed" xml:space="preserve"><value>فشل الاتصال.</value></data>
+  <data name="LoadingTables" xml:space="preserve"><value>جاري تحميل الجداول...</value></data>
+  <data name="TablesFound" xml:space="preserve"><value>تم العثور على {0} جداول.</value></data>
+  <data name="LoadingPreview" xml:space="preserve"><value>جاري تحميل معاينة البيانات...</value></data>
+  <data name="PreviewLoaded" xml:space="preserve"><value>تم تحميل {0} سجل عينة.</value></data>
+  <data name="NoTableSelected" xml:space="preserve"><value>الرجاء اختيار جدول المصدر.</value></data>
+</root>

@@ -1,0 +1,54 @@
+using Microsoft.Extensions.DependencyInjection;
+using Migrix.Application.Interfaces;
+using Migrix.Infrastructure.ApiIntegration;
+using Migrix.Infrastructure.DataAccess;
+using Migrix.Infrastructure.ExcelProcessing;
+using Migrix.Infrastructure.FileExport;
+using Migrix.Infrastructure.Learning;
+using Migrix.Infrastructure.Logging;
+using Migrix.Infrastructure.Repositories;
+using Migrix.Infrastructure.Storage;
+
+namespace Migrix.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructureServices(this IServiceCollection services,
+        string? apiBaseUrl = null)
+    {
+        services.AddScoped<IDataExtractor, LegacyDataExtractor>();
+        services.AddScoped<IDataTransformer, DataTransformer>();
+        services.AddScoped<ILegacyDatabaseFactory, LegacyDatabaseFactory>();
+        services.AddScoped<IExcelTemplateService, ExcelTemplateService>();
+        services.AddScoped<IExcelPopulator, ExcelPopulator>();
+        services.AddScoped<IFileExportService, FileExportService>();
+        services.AddScoped<IApiUploadService, ApiUploadService>();
+        services.AddScoped<IMigrationJobRepository, MigrationJobRepository>();
+
+        services.AddSingleton<IMigrationLogger>(sp =>
+        {
+            var storage = sp.GetRequiredService<IStorageService>();
+            return new SerilogMigrationLogger(storage);
+        });
+
+        services.AddHttpClient("ErpApi", client =>
+        {
+            client.BaseAddress = new Uri(apiBaseUrl ?? "https://localhost:5001");
+            client.Timeout = TimeSpan.FromMinutes(5);
+            client.DefaultRequestHeaders.Add("Accept",
+                "application/json");
+        });
+
+        services.AddScoped<ErpApiClient>();
+        services.AddSingleton<IErpAuthService, ErpAuthService>();
+
+        services.AddScoped<ExcelTemplateValidator>();
+
+        services.AddSingleton<IAssistantService, AssistantService>();
+        services.AddSingleton<IStorageService, StorageService>();
+        services.AddSingleton<IAppSettingsService, AppSettingsService>();
+        services.AddSingleton<ISchemaCacheService, SchemaCacheService>();
+
+        return services;
+    }
+}

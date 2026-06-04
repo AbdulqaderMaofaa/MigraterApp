@@ -1,0 +1,103 @@
+using System.Globalization;
+using Migrix.Application.DTOs;
+using Migrix.Application.Interfaces;
+
+namespace Migrix.Application.Services;
+
+public sealed class ValidationService : IValidationService
+{
+    public IReadOnlyList<ValidationError> ValidateRecord(Dictionary<string, object> record,
+        IReadOnlyList<FieldMappingDto> mappings)
+    {
+        var errors = new List<ValidationError>();
+
+        foreach (var mapping in mappings)
+        {
+            var value = record.TryGetValue(mapping.TargetField, out var v) ? v : null;
+
+            if (mapping.IsRequired && (value == null || (value is string s && string.IsNullOrWhiteSpace(s))))
+            {
+                errors.Add(new ValidationError
+                {
+                    Field = mapping.TargetField,
+                    Message = $"Required field '{mapping.TargetField}' is missing or empty.",
+                    Severity = ValidationSeverity.Error
+                });
+                continue;
+            }
+
+            if (value != null)
+            {
+                var typeError = ValidateType(value, mapping);
+                if (typeError != null)
+                    errors.Add(typeError);
+            }
+        }
+
+        return errors;
+    }
+
+    public IReadOnlyList<ValidationResult> ValidateDataset(
+        IReadOnlyList<Dictionary<string, object>> data,
+        IReadOnlyList<FieldMappingDto> mappings)
+    {
+        if (data.Count == 0)
+            return [new ValidationResult { TotalRecords = 0 }];
+
+        var allErrors = new List<ValidationError>();
+
+        for (int i = 0; i < data.Count; i++)
+        {
+            var recordErrors = ValidateRecord(data[i], mappings);
+            foreach (var error in recordErrors)
+            {
+                allErrors.Add(error with { RecordIndex = i });
+            }
+        }
+
+        return
+        [
+            new ValidationResult
+            {
+                TotalRecords = data.Count,
+                Errors = allErrors
+            }
+        ];
+    }
+
+    private static ValidationError? ValidateType(object value, FieldMappingDto mapping)
+    {
+        try
+        {
+            switch (mapping.DataType.ToLowerInvariant())
+            {
+                case "integer":
+                    if (value is not int && value is not long && value is not short)
+                        Convert.ToInt64(value, CultureInfo.InvariantCulture);
+                    break;
+                case "decimal":
+                    if (value is not decimal && value is not double && value is not float)
+                        Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+                    break;
+                case "datetime":
+                    if (value is not DateTime)
+                        Convert.ToDateTime(value, CultureInfo.InvariantCulture);
+                    break;
+                case "boolean":
+                    if (value is not bool)
+                        Convert.ToBoolean(value);
+                    break;
+            }
+            return null;
+        }
+        catch
+        {
+            return new ValidationError
+            {
+                Field = mapping.TargetField,
+                Message = $"Value '{value}' is not a valid {mapping.DataType}.",
+                Severity = ValidationSeverity.Error
+            };
+        }
+    }
+}

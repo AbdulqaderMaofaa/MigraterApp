@@ -1,0 +1,91 @@
+<UserControl x:Class="Migrix.Wpf.Views.TemplateSelectionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:conv="clr-namespace:Migrix.Wpf.Converters"
+             xmlns:local="clr-namespace:Migrix.Wpf.Services"
+             mc:Ignorable="d">
+    <UserControl.Resources>
+        <conv:InverseBooleanConverter x:Key="InverseBool"/>
+    </UserControl.Resources>
+    <Grid>
+        <Border Style="{StaticResource CardBorder}">
+            <StackPanel>
+                <TextBlock Text="{local:Localize TsTitle}"
+                           Style="{StaticResource TitleText}"/>
+                <TextBlock Text="{local:Localize TsSubtitle}"
+                           Style="{StaticResource SubtitleText}"/>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="1"
+                            Content="{local:Localize TsRefreshTemplates}"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding RefreshTemplatesCommand}"
+                            Margin="0,0,8,8"/>
+                    <Button Grid.Column="2"
+                            Content="{local:Localize TsLoadFromFile}"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding LoadFromFileCommand}"
+                            Margin="0,0,0,8"/>
+                </Grid>
+
+                <Border BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4" Height="300">
+                    <ListView ItemsSource="{Binding AvailableTemplates}"
+                              SelectedItem="{Binding SelectedTemplate}">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="{local:Localize TsName}" Width="250"
+                                                DisplayMemberBinding="{Binding Name}"/>
+                                <GridViewColumn Header="{local:Localize TsVersion}" Width="80"
+                                                DisplayMemberBinding="{Binding Version}"/>
+                                <GridViewColumn Header="{local:Localize TsDescription}" Width="300"
+                                                DisplayMemberBinding="{Binding Description}"/>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+                </Border>
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0"
+                            Content="{local:Localize TsDownloadTemplate}"
+                            Command="{Binding DownloadTemplateCommand}"
+                            IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}"
+                            Margin="0,0,8,0"/>
+                    <Button Grid.Column="1"
+                            Content="{local:Localize TsSkipTemplate}"
+                            Command="{Binding SkipTemplateCommand}"
+                            Style="{StaticResource SecondaryButton}"/>
+                </Grid>
+
+                <TextBlock Text="{Binding StatusMessage}"
+                           Foreground="#757575"
+                           Margin="0,4,0,0"/>
+
+                <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0"
+                            Content="{local:Localize TsBack}"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding BackCommand}"/>
+                    <Button Grid.Column="1"
+                            Content="{local:Localize TsNext}"
+                            Command="{Binding NextCommand}"
+                            Margin="8,0,0,0"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

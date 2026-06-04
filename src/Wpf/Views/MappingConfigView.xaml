@@ -1,0 +1,83 @@
+<UserControl x:Class="Migrix.Wpf.Views.MappingConfigView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:Migrix.Wpf.Services"
+             mc:Ignorable="d">
+    <Grid>
+        <Border Style="{StaticResource CardBorder}">
+            <StackPanel>
+                <TextBlock Text="{local:Localize McTitle}"
+                           Style="{StaticResource TitleText}"/>
+                <TextBlock Text="{local:Localize McSubtitle}"
+                           Style="{StaticResource SubtitleText}"/>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0"
+                            Content="{local:Localize McAutoMap}"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding AutoMapCommand}"
+                            Margin="0,0,8,8"/>
+                    <Button Grid.Column="1"
+                            Content="{local:Localize McAddMapping}"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding AddMappingCommand}"
+                            Margin="0,0,8,8"/>
+                    <Button Grid.Column="3"
+                            Content="{local:Localize McRemove}"
+                            Style="{StaticResource DangerButton}"
+                            Command="{Binding RemoveMappingCommand}"
+                            Margin="0,0,0,8"/>
+                </Grid>
+
+                <Border BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4" Height="350">
+                    <ListView ItemsSource="{Binding FieldMappings}"
+                              SelectedItem="{Binding SelectedMapping}"
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="{local:Localize McSourceField}" Width="180"
+                                                DisplayMemberBinding="{Binding SourceField}"/>
+                                <GridViewColumn Header="{local:Localize McTargetField}" Width="180"
+                                                DisplayMemberBinding="{Binding TargetField}"/>
+                                <GridViewColumn Header="{local:Localize McDataType}" Width="100"
+                                                DisplayMemberBinding="{Binding DataType}"/>
+                                <GridViewColumn Header="{local:Localize McRequired}" Width="70"
+                                                DisplayMemberBinding="{Binding IsRequired}"/>
+                                <GridViewColumn Header="{local:Localize McDefault}" Width="120"
+                                                DisplayMemberBinding="{Binding DefaultValue}"/>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+                </Border>
+
+                <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0"
+                            Content="{local:Localize McBack}"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding BackCommand}"/>
+                    <Button Grid.Column="1"
+                            Content="{local:Localize McSaveProfile}"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding SaveProfileCommand}"
+                            Margin="0,0,8,0"/>
+                    <Button Grid.Column="2"
+                            Content="{local:Localize McNext}"
+                            Command="{Binding NextCommand}"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

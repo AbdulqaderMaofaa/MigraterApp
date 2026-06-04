@@ -1,0 +1,53 @@
+<UserControl x:Class="Migrix.Wpf.Views.MigrationProgressView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:conv="clr-namespace:Migrix.Wpf.Converters"
+             xmlns:local="clr-namespace:Migrix.Wpf.Services"
+             mc:Ignorable="d">
+    <UserControl.Resources>
+        <conv:InverseBooleanConverter x:Key="InverseBool"/>
+    </UserControl.Resources>
+    <Grid>
+        <Border Style="{StaticResource CardBorder}" MaxWidth="600" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel>
+                <TextBlock Text="{local:Localize MpTitle}"
+                           Style="{StaticResource TitleText}"/>
+
+                <TextBlock Text="{Binding Stage, StringFormat='Stage: {0}'}"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           Margin="0,0,0,8"/>
+
+                <TextBlock Text="{Binding StatusMessage}"
+                           Foreground="#757575"
+                           Margin="0,0,0,16"/>
+
+                <ProgressBar Value="{Binding ProgressPercent}"
+                             Maximum="100"
+                             Height="24"/>
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding Current, StringFormat='Records: {0}'}"
+                               Foreground="#757575"/>
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding ProgressPercent, StringFormat='{}{0:F1}%'}"
+                               Foreground="#1976D2"
+                               FontWeight="Bold"/>
+                </Grid>
+
+                <Button Content="{local:Localize MpCancel}"
+                        Style="{StaticResource DangerButton}"
+                        Command="{Binding CancelCommand}"
+                        IsEnabled="{Binding CanCancel}"
+                        Margin="0,24,0,0"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>
