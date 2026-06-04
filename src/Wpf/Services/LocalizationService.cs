@@ -6,9 +6,10 @@ namespace Migrix.Wpf.Services
 {
     public sealed class LocalizationService : INotifyPropertyChanged
     {
-        public static LocalizationService Instance { get; } = new();
+        private static readonly Lazy<LocalizationService> _instance = new(() => new LocalizationService());
+        public static LocalizationService Instance => _instance.Value;
 
-        private Dictionary<string, string> _currentDictionary;
+        private Dictionary<string, string> _currentDictionary = null!;
         private bool _isArabic = true;
 
         private static readonly Dictionary<string, string> Arabic = new()
@@ -319,7 +320,15 @@ namespace Migrix.Wpf.Services
         public string LanguageLabel => _isArabic ? "English" : "العربية";
         public bool IsRtl => _isArabic;
 
-        public string this[string key] => _currentDictionary.TryGetValue(key, out var v) ? v : key;
+        public string this[string key]
+        {
+            get
+            {
+                if (_currentDictionary == null)
+                    return key;
+                return _currentDictionary.TryGetValue(key, out var v) ? v : key;
+            }
+        }
 
         public ICommand ToggleLanguageCommand { get; }
 

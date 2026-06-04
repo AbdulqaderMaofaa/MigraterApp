@@ -11,6 +11,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
@@ -18,9 +19,14 @@
                 <TextBlock Text="{local:Localize IhTitle}" Style="{StaticResource H1}"/>
                 <TextBlock Grid.Row="1" Text="{local:Localize IhSubtitle}" Style="{StaticResource Subtitle}"/>
 
+                <!-- Search -->
+                <TextBox Grid.Row="2" x:Name="HistoryFilterBox"
+                         Margin="0,8,0,8" Padding="8,4"
+                         TextChanged="HistoryFilterBox_TextChanged"/>
+
                 <!-- History Table -->
-                <Border Grid.Row="2" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" MinHeight="200">
-                    <ListView ItemsSource="{Binding HistoryRecords}"
+                <Border Grid.Row="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" MinHeight="200">
+                    <ListView x:Name="HistoryListView" ItemsSource="{Binding HistoryRecords}"
                               SelectedItem="{Binding SelectedRecord}"
                               ScrollViewer.HorizontalScrollBarVisibility="Auto"
                               ScrollViewer.VerticalScrollBarVisibility="Auto">
@@ -46,7 +52,7 @@
                 </Border>
 
                 <!-- Navigation -->
-                <Grid Grid.Row="3" Margin="0,12,0,0">
+                <Grid Grid.Row="4" Margin="0,12,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>

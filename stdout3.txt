@@ -1,0 +1,7 @@
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\DiskD\myApp\MigraterApp
+[00:21:00 INF] Loaded 0 mapping profiles from disk.

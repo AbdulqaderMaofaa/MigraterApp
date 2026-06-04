@@ -3,8 +3,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:conv="clr-namespace:Migrix.Wpf.Converters"
              xmlns:local="clr-namespace:Migrix.Wpf.Services"
              mc:Ignorable="d">
+    <UserControl.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
     <Grid>
         <Border Style="{StaticResource PageCardWide}">
             <Grid>
@@ -21,34 +25,82 @@
 
                 <!-- Action Buttons -->
                 <Border Grid.Row="2" Background="#F5F5F5" CornerRadius="8" Padding="16,10" Margin="0,0,0,16">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Button Grid.Column="0"
-                                Content="{local:Localize McAutoMap}"
-                                Style="{StaticResource SecondaryButton}"
-                                Command="{Binding AutoMapCommand}"
-                                Padding="16,6" MinWidth="0" Margin="0,0,8,0"/>
-                        <Button Grid.Column="1"
-                                Content="{local:Localize McAddMapping}"
-                                Style="{StaticResource SecondaryButton}"
-                                Command="{Binding AddMappingCommand}"
-                                Padding="16,6" MinWidth="0" Margin="0,0,0,0"/>
-                        <Button Grid.Column="3"
-                                Content="{local:Localize McRemove}"
-                                Style="{StaticResource DangerButton}"
-                                Command="{Binding RemoveMappingCommand}"
-                                Padding="16,6" MinWidth="0"/>
-                    </Grid>
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0"
+                                    Content="{local:Localize McAutoMap}"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding AutoMapCommand}"
+                                    Padding="16,6" MinWidth="0" Margin="0,0,8,0"/>
+                            <Button Grid.Column="1"
+                                    Content="{local:Localize McAddMapping}"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding AddMappingCommand}"
+                                    Padding="16,6" MinWidth="0" Margin="0,0,0,0"/>
+                            <Button Grid.Column="3"
+                                    Content="{local:Localize McRemove}"
+                                    Style="{StaticResource DangerButton}"
+                                    Command="{Binding RemoveMappingCommand}"
+                                    Padding="16,6" MinWidth="0"/>
+                        </Grid>
+
+                        <!-- New Mapping Inline Form -->
+                        <Border x:Name="NewMappingForm" CornerRadius="8" Background="White"
+                                BorderBrush="{StaticResource PrimaryLightBrush}" BorderThickness="1"
+                                Padding="16,12" Margin="0,10,0,0"
+                                Visibility="{Binding ShowNewMappingForm, Converter={StaticResource BoolToVis}}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Grid.Column="0"
+                                             Text="{Binding NewSourceField, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="Source field name"/>
+                                    <TextBlock Grid.Column="1" Text="  →  " FontSize="18"
+                                               FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}"
+                                               VerticalAlignment="Center" Margin="8,0"/>
+                                    <TextBox Grid.Column="2"
+                                             Text="{Binding NewTargetField, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="Target field name"/>
+                                    <Button Grid.Column="3"
+                                            Content="➕"
+                                            Command="{Binding ConfirmAddMappingCommand}"
+                                            Style="{StaticResource IconButton}"
+                                            ToolTip="{local:Localize McAddMapping}"
+                                            Margin="8,0,0,0"/>
+                                </Grid>
+                                <Button Grid.Row="1"
+                                        Content="إلغاء"
+                                        Command="{Binding CancelAddMappingCommand}"
+                                        Style="{StaticResource GhostButton}"
+                                        HorizontalAlignment="Left"
+                                        Padding="12,4" MinWidth="0" Margin="0,6,0,0"/>
+                            </Grid>
+                        </Border>
+
+                        <TextBox x:Name="FieldFilterBox"
+                                 Margin="0,8,0,0" Padding="8,4"
+                                 TextChanged="FieldFilterBox_TextChanged"/>
+                    </StackPanel>
                 </Border>
 
                 <!-- Mapping Table -->
                 <Border Grid.Row="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" MinHeight="250">
-                    <ListView ItemsSource="{Binding FieldMappings}"
+                    <ListView x:Name="MappingListView" ItemsSource="{Binding FieldMappings}"
                               SelectedItem="{Binding SelectedMapping}"
                               ScrollViewer.HorizontalScrollBarVisibility="Auto"
                               ScrollViewer.VerticalScrollBarVisibility="Auto">

@@ -25,6 +25,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="300"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
@@ -41,8 +42,30 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!-- Right side: page info + step -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,24,0" VerticalAlignment="Center">
+                <!-- Global Search -->
+                <Border Grid.Column="2" VerticalAlignment="Center" Height="34"
+                        Background="#263238" CornerRadius="8" BorderThickness="0" Opacity="0.9">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="🔍" FontSize="12" VerticalAlignment="Center"
+                                   Margin="10,0,6,0" Opacity="0.6"/>
+                        <TextBox x:Name="QuickSearchBox" Grid.Column="1"
+                                 Background="Transparent" BorderThickness="0"
+                                 Foreground="White" FontSize="12"
+                                 VerticalAlignment="Center"
+                                 CaretBrush="White"
+                                 Padding="0"
+                                 TextChanged="QuickSearchBox_TextChanged"
+                                 KeyDown="QuickSearchBox_KeyDown"
+                                 LostFocus="QuickSearchBox_LostFocus"/>
+                    </Grid>
+                </Border>
+
+                <!-- Page info + step -->
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="0,0,24,0" VerticalAlignment="Center">
                     <TextBlock Text="{Binding CurrentPageName}" FontSize="13"
                                Foreground="#BBDEFB" VerticalAlignment="Center" Margin="0,0,12,0"/>
                     <Border Background="#263238" CornerRadius="12" Padding="12,4" Opacity="0.9">
@@ -52,6 +75,45 @@
                 </StackPanel>
             </Grid>
         </Border>
+
+        <!-- Quick Access Popup -->
+        <Popup x:Name="QuickAccessPopup" Grid.Row="0"
+               Placement="Bottom" PlacementTarget="{Binding ElementName=QuickSearchBox}"
+               StaysOpen="False" AllowsTransparency="True"
+               Width="{Binding ElementName=QuickSearchBox, Path=ActualWidth}"
+               PopupAnimation="Slide">
+            <Border Background="White" CornerRadius="8" Effect="{StaticResource ElevatedShadow}"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                    MaxHeight="320">
+                <ListView x:Name="QuickAccessList"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto"
+                          BorderThickness="0"
+                          PreviewMouseLeftButtonUp="QuickAccessList_MouseUp">
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="12,8,12,9">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Background="#E8EAF6" CornerRadius="4" Width="28" Height="28">
+                                    <TextBlock Text="⬡" FontSize="14" Foreground="{StaticResource PrimaryBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding NameEn}" FontSize="13" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding NameAr}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="{Binding ViewType.Name}"
+                                           FontSize="11" Foreground="{StaticResource TextHintBrush}"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Border>
+        </Popup>
 
         <!-- ██████ Step Progress Bar █████████████████████████████ -->
         <Border Grid.Row="1" Background="White" Padding="0"

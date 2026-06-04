@@ -8,6 +8,7 @@
              mc:Ignorable="d">
     <UserControl.Resources>
         <conv:InverseBooleanConverter x:Key="InverseBool"/>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <Border Style="{StaticResource PageCard}" Margin="16">
@@ -77,9 +78,15 @@
                 <Border Style="{StaticResource SectionCard}" Margin="0,12,0,0">
                     <StackPanel>
                         <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize DsSelectTable}"/>
-                        <ListBox ItemsSource="{Binding Tables}"
+                        <TextBox x:Name="TablesFilterBox"
+                                 Margin="0,4,0,4" Padding="8,4"
+                                 TextChanged="TablesFilterBox_TextChanged"
+                                 Visibility="{Binding ConnectionTested, Converter={StaticResource BoolToVis}}"/>
+                        <ListBox x:Name="TablesListBox"
+                                 Style="{StaticResource TablesListBox}"
+                                 ItemsSource="{Binding Tables}"
                                  SelectedItem="{Binding SelectedTable, Mode=TwoWay}"
-                                 Height="160"
+                                 MinHeight="160" MaxHeight="320"
                                  IsEnabled="{Binding ConnectionTested}"/>
                     </StackPanel>
                 </Border>

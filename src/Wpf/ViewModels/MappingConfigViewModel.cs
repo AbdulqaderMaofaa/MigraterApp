@@ -51,9 +51,44 @@ public sealed class MappingConfigViewModel : ViewModelBase
     private MappingConfigurationDto? _suggestedProfile;
     private string _currentTableName = string.Empty;
 
+    private string _newSourceField = string.Empty;
+    public string NewSourceField
+    {
+        get => _newSourceField;
+        set
+        {
+            if (SetProperty(ref _newSourceField, value))
+                OnPropertyChanged(nameof(CanAddNewMapping));
+        }
+    }
+
+    private string _newTargetField = string.Empty;
+    public string NewTargetField
+    {
+        get => _newTargetField;
+        set
+        {
+            if (SetProperty(ref _newTargetField, value))
+                OnPropertyChanged(nameof(CanAddNewMapping));
+        }
+    }
+
+    private bool _showNewMappingForm;
+    public bool ShowNewMappingForm
+    {
+        get => _showNewMappingForm;
+        set => SetProperty(ref _showNewMappingForm, value);
+    }
+
+    public bool CanAddNewMapping =>
+        !string.IsNullOrWhiteSpace(NewSourceField) &&
+        !string.IsNullOrWhiteSpace(NewTargetField);
+
     public ICommand AutoMapCommand { get; }
     public ICommand AddMappingCommand { get; }
     public ICommand RemoveMappingCommand { get; }
+    public ICommand ConfirmAddMappingCommand { get; }
+    public ICommand CancelAddMappingCommand { get; }
     public ICommand LoadProfileCommand { get; }
     public ICommand SaveProfileCommand { get; }
     public ICommand AcceptSuggestionCommand { get; }
@@ -79,8 +114,10 @@ public sealed class MappingConfigViewModel : ViewModelBase
         _mainVm = mainVm;
 
         AutoMapCommand = new AsyncRelayCommand(async _ => await AutoMapAsync());
-        AddMappingCommand = new RelayCommand(_ => AddMapping());
+        AddMappingCommand = new RelayCommand(_ => ShowNewMappingForm = true);
         RemoveMappingCommand = new RelayCommand(_ => RemoveMapping(), _ => SelectedMapping != null);
+        ConfirmAddMappingCommand = new RelayCommand(_ => ConfirmAddMapping(), _ => CanAddNewMapping);
+        CancelAddMappingCommand = new RelayCommand(_ => CancelAddMapping());
         LoadProfileCommand = new AsyncRelayCommand(async _ => await LoadProfilesAsync());
         SaveProfileCommand = new AsyncRelayCommand(async _ => await SaveProfileAsync());
         AcceptSuggestionCommand = new RelayCommand(_ => AcceptSuggestion());
@@ -261,15 +298,29 @@ public sealed class MappingConfigViewModel : ViewModelBase
         };
     }
 
-    private void AddMapping()
+    private void ConfirmAddMapping()
     {
+        if (!CanAddNewMapping) return;
+
         FieldMappings.Add(new FieldMappingDto
         {
-            SourceField = "newField",
-            TargetField = "newField",
+            SourceField = NewSourceField.Trim(),
+            TargetField = NewTargetField.Trim(),
             DataType = "String",
             OrdinalPosition = FieldMappings.Count
         });
+
+        NewSourceField = "";
+        NewTargetField = "";
+        ShowNewMappingForm = false;
+        StatusMessage = $"Added mapping: {NewSourceField} → {NewTargetField}";
+    }
+
+    private void CancelAddMapping()
+    {
+        NewSourceField = "";
+        NewTargetField = "";
+        ShowNewMappingForm = false;
     }
 
     private void RemoveMapping()

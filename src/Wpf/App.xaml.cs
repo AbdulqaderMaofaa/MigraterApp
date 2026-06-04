@@ -26,6 +26,7 @@ public partial class App : System.Windows.Application
                 services.AddSingleton<NavigationService>();
                 services.AddSingleton<DialogService>();
                 services.AddSingleton<LocalizationService>();
+                services.AddSingleton<QuickAccessService>();
 
                 services.AddSingleton<MainViewModel>();
                 services.AddTransient<WelcomeViewModel>();
@@ -71,6 +72,19 @@ public partial class App : System.Windows.Application
 
         var erpAuth = _host.Services.GetRequiredService<IErpAuthService>();
         await erpAuth.RestoreSessionAsync();
+
+        var quickAccess = _host.Services.GetRequiredService<QuickAccessService>();
+        quickAccess.Register("Welcome", "الترحيب", typeof(Views.WelcomeView));
+        quickAccess.Register("Data Source", "مصدر البيانات", typeof(Views.DataSourceConfigView));
+        quickAccess.Register("Data Preview", "معاينة البيانات", typeof(Views.DataPreviewView));
+        quickAccess.Register("Field Mapping", "تعيين الحقول", typeof(Views.MappingConfigView));
+        quickAccess.Register("Template", "اختيار القالب", typeof(Views.TemplateSelectionView));
+        quickAccess.Register("Export Options", "خيارات التصدير", typeof(Views.ExportOptionsView));
+        quickAccess.Register("Migration Progress", "تقدم الترحيل", typeof(Views.MigrationProgressView));
+        quickAccess.Register("Migration Result", "النتيجة", typeof(Views.MigrationResultView));
+        quickAccess.Register("Import History", "سجل الترحيلات", typeof(Views.ImportHistoryView));
+        quickAccess.Register("Storage Settings", "إعدادات التخزين", typeof(Views.StorageSettingsView));
+        quickAccess.Register("Settings", "الإعدادات", typeof(Views.SettingsView));
 
         var mainWindow = _host.Services.GetRequiredService<MainWindow>();
         mainWindow.Show();

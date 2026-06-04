@@ -27,28 +27,33 @@
 
                 <!-- Toolbar -->
                 <Border Grid.Row="2" Background="#F5F5F5" CornerRadius="8" Padding="16,10" Margin="0,0,0,16">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Button Grid.Column="1"
-                                Content="{local:Localize TsRefreshTemplates}"
-                                Style="{StaticResource SecondaryButton}"
-                                Command="{Binding RefreshTemplatesCommand}"
-                                Padding="16,6" MinWidth="0" Margin="0,0,8,0"/>
-                        <Button Grid.Column="2"
-                                Content="{local:Localize TsLoadFromFile}"
-                                Style="{StaticResource SecondaryButton}"
-                                Command="{Binding LoadFromFileCommand}"
-                                Padding="16,6" MinWidth="0"/>
-                    </Grid>
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="1"
+                                    Content="{local:Localize TsRefreshTemplates}"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding RefreshTemplatesCommand}"
+                                    Padding="16,6" MinWidth="0" Margin="0,0,8,0"/>
+                            <Button Grid.Column="2"
+                                    Content="{local:Localize TsLoadFromFile}"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding LoadFromFileCommand}"
+                                    Padding="16,6" MinWidth="0"/>
+                        </Grid>
+                        <TextBox x:Name="TemplateFilterBox"
+                                 Margin="0,8,0,0" Padding="8,4"
+                                 TextChanged="TemplateFilterBox_TextChanged"/>
+                    </StackPanel>
                 </Border>
 
                 <!-- Template List -->
                 <Border Grid.Row="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" MinHeight="200">
-                    <ListView ItemsSource="{Binding AvailableTemplates}"
+                    <ListView x:Name="TemplateListView" ItemsSource="{Binding AvailableTemplates}"
                               SelectedItem="{Binding SelectedTemplate}"
                               ScrollViewer.VerticalScrollBarVisibility="Auto">
                         <ListView.View>
