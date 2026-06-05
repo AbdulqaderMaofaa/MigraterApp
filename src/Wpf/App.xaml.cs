@@ -21,10 +21,10 @@ public partial class App : System.Windows.Application
             {
                 services.AddMigrixBackend();
 
-                services.AddSingleton<INavigationService, NavigationService>();
                 services.AddSingleton<NavigationService>();
-                services.AddSingleton<IDialogService, DialogService>();
+                services.AddSingleton<INavigationService>(sp => sp.GetRequiredService<NavigationService>());
                 services.AddSingleton<DialogService>();
+                services.AddSingleton<IDialogService>(sp => sp.GetRequiredService<DialogService>());
                 services.AddSingleton<LocalizationService>();
                 services.AddSingleton<QuickAccessService>();
 
@@ -74,19 +74,19 @@ public partial class App : System.Windows.Application
         // Keep async void override (WPF), but guard against unhandled exceptions
         try
         {
-            await _host.StartAsync().ConfigureAwait(false);
+            await _host.StartAsync();
 
             Thread.CurrentThread.CurrentUICulture = new CultureInfo("ar-SA");
             Thread.CurrentThread.CurrentCulture = new CultureInfo("ar-SA");
 
             var storage = _host.Services.GetRequiredService<IStorageService>();
-            await storage.InitializeAsync().ConfigureAwait(false);
+            await storage.InitializeAsync();
 
             var appSettings = _host.Services.GetRequiredService<IAppSettingsService>();
-            await appSettings.LoadAsync().ConfigureAwait(false);
+            await appSettings.LoadAsync();
 
             var erpAuth = _host.Services.GetRequiredService<IErpAuthService>();
-            await erpAuth.RestoreSessionAsync().ConfigureAwait(false);
+            await erpAuth.RestoreSessionAsync();
 
             var quickAccess = _host.Services.GetRequiredService<QuickAccessService>();
             quickAccess.Register("Welcome", "الترحيب", AppPage.Welcome);

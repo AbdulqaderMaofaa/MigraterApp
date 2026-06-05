@@ -12,7 +12,7 @@ public partial class MainWindow : Window
 
     public MainWindow(
         MainViewModel viewModel,
-        NavigationService navigation,
+        INavigationService navigation,
         QuickAccessService quickAccess,
         WelcomeView welcomeView,
         DataSourceConfigView dataSourceView,

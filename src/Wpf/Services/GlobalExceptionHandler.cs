@@ -20,14 +20,26 @@ public sealed class GlobalExceptionHandler
         _logger?.LogError($"Command error: {ex.Message}", nameof(GlobalExceptionHandler), ex.ToString());
         try
         {
-            MessageBox.Show(ex.Message, LocalizedStrings.Get("DialogError"),
-                MessageBoxButton.OK, MessageBoxImage.Error);
+            var app = System.Windows.Application.Current;
+            if (app?.Dispatcher?.CheckAccess() == false)
+            {
+                app.Dispatcher.Invoke(() => ShowErrorDialog(ex.Message));
+                return;
+            }
+
+            ShowErrorDialog(ex.Message);
         }
         catch (Exception notifyEx)
         {
             _logger?.LogError($"Failed to show command error: {notifyEx.Message}",
                 nameof(GlobalExceptionHandler), notifyEx.ToString());
         }
+    }
+
+    private static void ShowErrorDialog(string message)
+    {
+        MessageBox.Show(message, LocalizedStrings.Get("DialogError"),
+            MessageBoxButton.OK, MessageBoxImage.Error);
     }
 
     public void Initialize()
