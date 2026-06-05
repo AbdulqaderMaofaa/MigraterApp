@@ -81,6 +81,10 @@
                         <RadioButton GroupName="ExportScope"
                                      IsChecked="{Binding IsAllEntitiesMode, Mode=TwoWay}"
                                      Content="{local:Localize DsExportScopeAll}"/>
+                        <TextBlock Text="{local:Localize DsBulkModeHint}"
+                                   Style="{StaticResource Subtitle}"
+                                   Margin="0,8,0,0"
+                                   Visibility="{Binding ShowBulkModeHint, Converter={StaticResource BoolToVis}}"/>
                     </StackPanel>
                 </Border>
 

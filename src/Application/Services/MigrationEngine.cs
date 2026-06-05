@@ -601,6 +601,9 @@ public sealed class MigrationEngine(
     private async Task<MappingProfile> LoadMappingProfileAsync(MigrationRequest request,
         IReadOnlyList<Dictionary<string, object>> sampleData)
     {
+        if (request.InlineFieldMappings is { Count: > 0 })
+            return BuildProfileFromInlineMappings(request);
+
         if (request.MappingProfileId.HasValue)
             return await mappingConfig.GetProfileByIdAsync(request.MappingProfileId.Value);
 
@@ -615,5 +618,32 @@ public sealed class MigrationEngine(
             : [];
         return await mappingConfig.AutoGenerateProfileAsync(
             sourceFields, request.LegacyTableName, request.ErpEntityName, request.TemplateId ?? string.Empty);
+    }
+
+    private static MappingProfile BuildProfileFromInlineMappings(MigrationRequest request)
+    {
+        var profile = new MappingProfile(
+            $"Session-{request.LegacyTableName}",
+            request.LegacyTableName,
+            request.ErpEntityName,
+            request.TemplateId ?? string.Empty)
+        {
+            Description = "Wizard session mapping"
+        };
+
+        foreach (var field in request.InlineFieldMappings!.OrderBy(f => f.OrdinalPosition))
+        {
+            Enum.TryParse<MappingDataType>(field.DataType, ignoreCase: true, out var dataType);
+            profile.AddRule(new MappingRule(
+                field.SourceField,
+                field.TargetField,
+                dataType,
+                field.OrdinalPosition,
+                field.DefaultValue,
+                field.IsRequired,
+                field.TransformationExpression));
+        }
+
+        return profile;
     }
 }

@@ -20,6 +20,8 @@
                 <Border Style="{StaticResource SectionCard}"
                         Visibility="{Binding IsBulkMode, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
+                        <TextBlock Text="{local:Localize EoBulkModeExplanation}"
+                                   Style="{StaticResource Subtitle}" Margin="0,0,0,12"/>
                         <TextBlock Style="{StaticResource SectionTitle}" Text="{local:Localize EoBulkSourcesTitle}" Margin="0,0,0,12"/>
                         <ItemsControl ItemsSource="{Binding BulkSources}">
                             <ItemsControl.ItemTemplate>
@@ -71,7 +73,7 @@
                             Style="{StaticResource SecondaryButton}"
                             Command="{Binding BackCommand}"/>
                     <Button Grid.Column="2"
-                            Content="{local:Localize EoStartMigration}"
+                            Content="{local:Localize EoStartExport}"
                             Command="{Binding StartMigrationCommand}"
                             Margin="8,0,0,0"/>
                 </Grid>

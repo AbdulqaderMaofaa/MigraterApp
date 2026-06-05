@@ -18,22 +18,39 @@ public sealed class MigrationProgressViewModel : ViewModelBase
     public string Stage
     {
         get => _stage;
-        set => SetProperty(ref _stage, value);
+        set
+        {
+            if (SetProperty(ref _stage, value))
+                OnPropertyChanged(nameof(StageLabel));
+        }
     }
+
+    public string StageLabel => string.Format(LocalizationService.Instance["MpStage"], Stage);
 
     private int _current;
     public int Current
     {
         get => _current;
-        set => SetProperty(ref _current, value);
+        set
+        {
+            if (SetProperty(ref _current, value))
+                OnPropertyChanged(nameof(RecordsProgressText));
+        }
     }
 
     private int _total;
     public int Total
     {
         get => _total;
-        set => SetProperty(ref _total, value);
+        set
+        {
+            if (SetProperty(ref _total, value))
+                OnPropertyChanged(nameof(RecordsProgressText));
+        }
     }
+
+    public string RecordsProgressText =>
+        string.Format(LocalizationService.Instance["MpRecords"], Current, Total);
 
     private double _progressPercent;
     public double ProgressPercent

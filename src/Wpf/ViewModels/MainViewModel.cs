@@ -38,7 +38,7 @@ public sealed class MainViewModel : ViewModelBase
         set => SetProperty(ref _currentPageName, value);
     }
 
-    public int TotalSteps => 7;
+    public int TotalSteps => 6;
 
     private int _currentStep;
     public int CurrentStep
@@ -60,7 +60,6 @@ public sealed class MainViewModel : ViewModelBase
         LocalizationService.Instance["StepConnection"],
         LocalizationService.Instance["StepPreview"],
         LocalizationService.Instance["StepMapping"],
-        LocalizationService.Instance["StepTemplate"],
         LocalizationService.Instance["StepExport"],
         LocalizationService.Instance["StepMigration"],
         LocalizationService.Instance["StepResult"],
@@ -70,7 +69,6 @@ public sealed class MainViewModel : ViewModelBase
     public ICommand GoToDataSourceCommand { get; }
     public ICommand GoToPreviewCommand { get; }
     public ICommand GoToMappingCommand { get; }
-    public ICommand GoToTemplatesCommand { get; }
     public ICommand GoToExportCommand { get; }
     public ICommand GoToProgressCommand { get; }
     public ICommand GoToResultCommand { get; }
@@ -86,13 +84,47 @@ public sealed class MainViewModel : ViewModelBase
         GoToDataSourceCommand = new RelayCommand(_ => NavigateTo(AppPage.DataSource));
         GoToPreviewCommand = new RelayCommand(_ => NavigateTo(AppPage.DataPreview));
         GoToMappingCommand = new RelayCommand(_ => NavigateTo(AppPage.Mapping));
-        GoToTemplatesCommand = new RelayCommand(_ => NavigateTo(AppPage.Template));
         GoToExportCommand = new RelayCommand(_ => NavigateTo(AppPage.Export));
         GoToProgressCommand = new RelayCommand(_ => NavigateTo(AppPage.Progress));
         GoToResultCommand = new RelayCommand(_ => NavigateTo(AppPage.Result));
         GoToHistoryCommand = new RelayCommand(_ => NavigateTo(AppPage.History));
         GoToStorageCommand = new RelayCommand(_ => NavigateTo(AppPage.Storage));
+
+        _navigation.NavigationChanged += OnNavigationChanged;
     }
+
+    private void OnNavigationChanged(AppPage page) => UpdatePageState(page);
+
+    public void UpdatePageState(AppPage page)
+    {
+        CurrentPageName = GetLocalizedPageName(page);
+        CurrentStep = page switch
+        {
+            AppPage.Welcome => 0,
+            AppPage.DataSource => 1,
+            AppPage.DataPreview => 2,
+            AppPage.Mapping => 3,
+            AppPage.Export => 4,
+            AppPage.Progress => 5,
+            AppPage.Result => 6,
+            _ => 0
+        };
+    }
+
+    private static string GetLocalizedPageName(AppPage page) => page switch
+    {
+        AppPage.Welcome => LocalizationService.Instance["PageWelcome"],
+        AppPage.DataSource => LocalizationService.Instance["PageDataSource"],
+        AppPage.DataPreview => LocalizationService.Instance["PageDataPreview"],
+        AppPage.Mapping => LocalizationService.Instance["PageMapping"],
+        AppPage.Export => LocalizationService.Instance["PageExport"],
+        AppPage.Progress => LocalizationService.Instance["PageProgress"],
+        AppPage.Result => LocalizationService.Instance["PageResult"],
+        AppPage.History => LocalizationService.Instance["PageHistory"],
+        AppPage.Storage => LocalizationService.Instance["PageStorage"],
+        AppPage.Settings => LocalizationService.Instance["PageSettings"],
+        _ => page.ToString()
+    };
 
     public async Task SaveDraftAsync(AppWizardStep step)
     {
@@ -112,21 +144,5 @@ public sealed class MainViewModel : ViewModelBase
         await _jobRepository.SaveAsync(state);
     }
 
-    public void NavigateTo(AppPage page)
-    {
-        _navigation.NavigateTo(page);
-        CurrentPageName = page.ToString();
-        CurrentStep = page switch
-        {
-            AppPage.Welcome => 0,
-            AppPage.DataSource => 1,
-            AppPage.DataPreview => 2,
-            AppPage.Mapping => 3,
-            AppPage.Template => 4,
-            AppPage.Export => 5,
-            AppPage.Progress => 6,
-            AppPage.Result => 7,
-            _ => 0
-        };
-    }
+    public void NavigateTo(AppPage page) => _navigation.NavigateTo(page);
 }

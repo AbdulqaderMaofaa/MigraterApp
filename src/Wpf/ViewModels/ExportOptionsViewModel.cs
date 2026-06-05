@@ -74,8 +74,15 @@ public sealed class ExportOptionsViewModel : ViewModelBase
 
         BrowseOutputCommand = new RelayCommand(_ => BrowseOutput());
         StartMigrationCommand = new AsyncRelayCommand(async _ => await StartMigrationAsync());
-        BackCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.DataSource));
+        BackCommand = new RelayCommand(_ => _navigation.NavigateTo(
+            IsBulkMode ? AppPage.DataSource : AppPage.Mapping));
 
+        RestoreSettings();
+    }
+
+    public void OnNavigatedTo()
+    {
+        OnPropertyChanged(nameof(IsBulkMode));
         RestoreSettings();
         LoadBulkSources();
     }

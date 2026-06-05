@@ -97,11 +97,13 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         get => _connectionTested;
         set
         {
-            if (SetProperty(ref _connectionTested, value))
-            {
-                OnPropertyChanged(nameof(CanProceed));
-                OnPropertyChanged(nameof(ShowViewSelection));
-            }
+        if (SetProperty(ref _connectionTested, value))
+        {
+            OnPropertyChanged(nameof(CanProceed));
+            OnPropertyChanged(nameof(ShowViewSelection));
+            OnPropertyChanged(nameof(ShowBulkModeHint));
+            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        }
         }
     }
 
@@ -117,6 +119,8 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
             OnPropertyChanged(nameof(IsAllEntitiesMode));
             OnPropertyChanged(nameof(CanProceed));
             OnPropertyChanged(nameof(ShowViewSelection));
+            OnPropertyChanged(nameof(ShowBulkModeHint));
+            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
         }
     }
 
@@ -134,6 +138,8 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
 
     public bool ShowViewSelection => ConnectionTested && IsSingleEntityMode;
 
+    public bool ShowBulkModeHint => ConnectionTested && IsAllEntitiesMode;
+
     private MigrationViewItem? _selectedView;
     public MigrationViewItem? SelectedView
     {
@@ -144,6 +150,7 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
             {
                 ApplySelectedView(value);
                 OnPropertyChanged(nameof(CanProceed));
+                System.Windows.Input.CommandManager.InvalidateRequerySuggested();
             }
         }
     }

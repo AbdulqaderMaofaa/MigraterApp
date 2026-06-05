@@ -10,8 +10,7 @@ public sealed class MigrationSourceRegistryTests
     {
         var sut = new MigrationSourceRegistry(new NullMigrationLogger());
         var all = sut.GetAllSources();
-        if (all.Count == 0)
-            return;
+        all.Should().NotBeEmpty("Bundled mapping seeds must be available (docs/mappings or SeedData/Mappings)");
 
         var bulk = sut.GetSourcesForBulkExport(includeOptional: false);
         bulk.Should().NotContain(s => s.IsOptional);
@@ -23,10 +22,9 @@ public sealed class MigrationSourceRegistryTests
     {
         var sut = new MigrationSourceRegistry(new NullMigrationLogger());
         var source = sut.GetByViewName("vw_Migrix_Products");
-        if (source == null)
-            return;
 
-        source.ViewName.Should().Be("vw_Migrix_Products");
+        source.Should().NotBeNull("Products mapping seed must exist");
+        source!.ViewName.Should().Be("vw_Migrix_Products");
         source.TargetColumns.Should().NotBeEmpty();
         source.OrderByClause.Should().Contain("code");
     }

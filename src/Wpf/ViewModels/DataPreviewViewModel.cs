@@ -45,6 +45,14 @@ public sealed class DataPreviewViewModel : ViewModelBase
         set => SetProperty(ref _tableName, value);
     }
 
+    public string TotalRowCountText =>
+        string.Format(LocalizationService.Instance["DpTotalRecords"], TotalRowCount);
+
+    public string SampleRowsText =>
+        string.Format(LocalizationService.Instance["DpSampleRows"], TotalRecords);
+
+    public bool HasPreviewData => PreviewTable.Rows.Count > 0;
+
     public ICommand RefreshPreviewCommand { get; }
     public ICommand NextCommand { get; }
     public ICommand BackCommand { get; }
@@ -97,6 +105,9 @@ public sealed class DataPreviewViewModel : ViewModelBase
             var data = await _extractor.ExtractDataAsync(config, tableName, maxRecords: 20);
             TotalRecords = data.Count;
             PreviewTable = DataTableHelper.ToDataTable(data);
+            OnPropertyChanged(nameof(HasPreviewData));
+            OnPropertyChanged(nameof(TotalRowCountText));
+            OnPropertyChanged(nameof(SampleRowsText));
 
             StatusMessage = string.Format(
                 LocalizationService.Instance["PreviewLoaded"],

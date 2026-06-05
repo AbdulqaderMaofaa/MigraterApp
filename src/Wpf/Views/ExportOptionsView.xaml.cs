@@ -9,5 +9,6 @@ public partial class ExportOptionsView : UserControl
     {
         InitializeComponent();
         DataContext = viewModel;
+        Loaded += (_, _) => viewModel.OnNavigatedTo();
     }
 }

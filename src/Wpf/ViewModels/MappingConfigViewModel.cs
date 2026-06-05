@@ -82,6 +82,8 @@ public sealed class MappingConfigViewModel : ViewModelBase
         !string.IsNullOrWhiteSpace(NewSourceField) &&
         !string.IsNullOrWhiteSpace(NewTargetField);
 
+    public bool HasFieldMappings => FieldMappings.Count > 0;
+
     public ICommand AutoMapCommand { get; }
     public ICommand AddMappingCommand { get; }
     public ICommand RemoveMappingCommand { get; }
@@ -122,9 +124,82 @@ public sealed class MappingConfigViewModel : ViewModelBase
         IgnoreSuggestionCommand = new RelayCommand(_ => IgnoreSuggestion());
         NextCommand = new AsyncRelayCommand(async _ => await GoToExportAsync());
         BackCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.DataPreview));
+    }
+
+    public async Task OnNavigatedToAsync()
+    {
+        FieldMappings.Clear();
+        SuggestionAvailable = false;
+        _suggestedProfile = null;
+        ShowNewMappingForm = false;
+        NewSourceField = "";
+        NewTargetField = "";
+
+        var tableName = _mainVm.CurrentRequest.LegacyTableName;
+        if (string.IsNullOrWhiteSpace(tableName))
+            return;
+
+        SourceTableName = tableName;
+
+        if (_mainVm.CurrentRequest.MappingProfileId.HasValue)
+        {
+            try
+            {
+                await LoadProfileFieldsAsync(_mainVm.CurrentRequest.MappingProfileId.Value);
+                await CheckForSuggestionsAsync(tableName);
+                return;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning($"Failed to load profile: {ex.Message}", nameof(MappingConfigViewModel));
+            }
+        }
+
+        if (_mainVm.CurrentRequest.InlineFieldMappings is { Count: > 0 })
+        {
+            foreach (var mapping in _mainVm.CurrentRequest.InlineFieldMappings)
+                FieldMappings.Add(CloneMapping(mapping));
+            StatusMessage = string.Format(
+                LocalizationService.Instance["MsgLoadedInlineMappings"],
+                FieldMappings.Count);
+            await CheckForSuggestionsAsync(tableName);
+            return;
+        }
 
         LoadSourceColumns();
+        OnPropertyChanged(nameof(HasFieldMappings));
     }
+
+    private async Task LoadProfileFieldsAsync(Guid profileId)
+    {
+        var profile = await _mappingService.GetProfileByIdAsync(profileId);
+        foreach (var rule in profile.MappingRules.OrderBy(r => r.OrdinalPosition))
+        {
+            FieldMappings.Add(new FieldMappingDto
+            {
+                SourceField = rule.SourceField,
+                TargetField = rule.TargetField,
+                DataType = rule.DataType.ToString(),
+                DefaultValue = rule.DefaultValue,
+                IsRequired = rule.IsRequired,
+                TransformationExpression = rule.TransformationExpression,
+                OrdinalPosition = rule.OrdinalPosition
+            });
+        }
+
+        StatusMessage = string.Format(LocalizationService.Instance["MsgLoadedProfileName"], profile.Name);
+    }
+
+    private static FieldMappingDto CloneMapping(FieldMappingDto mapping) => new()
+    {
+        SourceField = mapping.SourceField,
+        TargetField = mapping.TargetField,
+        DataType = mapping.DataType,
+        DefaultValue = mapping.DefaultValue,
+        IsRequired = mapping.IsRequired,
+        TransformationExpression = mapping.TransformationExpression,
+        OrdinalPosition = mapping.OrdinalPosition
+    };
 
     private void LoadSourceColumns()
     {
@@ -150,6 +225,7 @@ public sealed class MappingConfigViewModel : ViewModelBase
         }
 
         StatusMessage = string.Format(LocalizationService.Instance["MsgLoadedColumns"], schema.Columns.Count, tableName);
+        OnPropertyChanged(nameof(HasFieldMappings));
         _ = CheckForSuggestionsAsync(tableName);
     }
 
@@ -166,7 +242,10 @@ public sealed class MappingConfigViewModel : ViewModelBase
             if (matching != null)
             {
                 _suggestedProfile = matching;
-                SuggestionText = $"Use saved profile '{matching.ProfileName}' for table '{tableName}'?";
+                SuggestionText = string.Format(
+                    LocalizationService.Instance["McSuggestionPrompt"],
+                    matching.ProfileName,
+                    tableName);
                 SuggestionAvailable = true;
             }
             else
@@ -414,6 +493,7 @@ public sealed class MappingConfigViewModel : ViewModelBase
 
     private async Task GoToExportAsync()
     {
+        _mainVm.CurrentRequest.InlineFieldMappings = FieldMappings.ToList();
         await _mainVm.SaveDraftAsync(AppWizardStep.Export);
         _navigation.NavigateTo(AppPage.Export);
     }

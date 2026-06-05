@@ -15,7 +15,7 @@ public sealed class WelcomeViewModel : ViewModelBase
     private readonly IDialogService _dialog;
     private readonly MainViewModel _mainVm;
 
-    public ObservableCollection<ImportHistoryDto> RecentActivities { get; } = [];
+    public ObservableCollection<RecentActivityItem> RecentActivities { get; } = [];
 
     private bool _hasRecentActivities;
     public bool HasRecentActivities
@@ -27,7 +27,7 @@ public sealed class WelcomeViewModel : ViewModelBase
     public ICommand StartNewMigrationCommand { get; }
     public ICommand LoadLastJobCommand { get; }
     public ICommand ViewLogsCommand { get; }
-    public ICommand GoToSettingsCommand { get; }
+    public ICommand GoToStorageCommand { get; }
     public ICommand NavigateToHistoryCommand { get; }
 
     public WelcomeViewModel(
@@ -46,7 +46,7 @@ public sealed class WelcomeViewModel : ViewModelBase
         StartNewMigrationCommand = new RelayCommand(_ => StartNewMigration());
         LoadLastJobCommand = new AsyncRelayCommand(async _ => await LoadLastJobAsync());
         ViewLogsCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.History));
-        GoToSettingsCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.Settings));
+        GoToStorageCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.Storage));
         NavigateToHistoryCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.History));
     }
 
@@ -57,7 +57,20 @@ public sealed class WelcomeViewModel : ViewModelBase
             var history = await _assistant.GetImportHistoryAsync();
             RecentActivities.Clear();
             foreach (var item in history.Take(5))
-                RecentActivities.Add(item);
+            {
+                RecentActivities.Add(new RecentActivityItem
+                {
+                    TableName = item.TableName,
+                    CompletedAt = item.CompletedAt,
+                    Success = item.Success,
+                    RecordsLabel = string.Format(
+                        LocalizationService.Instance["WelcomeRecordsCount"],
+                        item.ProcessedRecords),
+                    StatusLabel = item.Success
+                        ? LocalizationService.Instance["StatusCompleted"]
+                        : LocalizationService.Instance["StatusFailed"]
+                });
+            }
             HasRecentActivities = RecentActivities.Count > 0;
         }
         catch (Exception ex)
@@ -89,7 +102,7 @@ public sealed class WelcomeViewModel : ViewModelBase
         {
             AppWizardStep.DataPreview => AppPage.DataPreview,
             AppWizardStep.Mapping => AppPage.Mapping,
-            AppWizardStep.Template => AppPage.Template,
+            AppWizardStep.Template => AppPage.Export,
             AppWizardStep.Export => AppPage.Export,
             AppWizardStep.Progress => AppPage.Export,
             _ => AppPage.DataSource

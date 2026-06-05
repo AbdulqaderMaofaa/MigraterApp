@@ -11,6 +11,7 @@ public sealed record MigrationRequest
     public string ErpEntityName { get; set; } = string.Empty;
     public string? TemplateId { get; set; }
     public Guid? MappingProfileId { get; set; }
+    public IReadOnlyList<FieldMappingDto>? InlineFieldMappings { get; set; }
     public ExportMode ExportMode { get; set; } = ExportMode.LocalFile;
     public ExportScope ExportScope { get; set; } = ExportScope.SingleEntity;
     public bool IncludeOptionalSources { get; set; }

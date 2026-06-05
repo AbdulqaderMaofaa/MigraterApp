@@ -93,13 +93,11 @@ public partial class App : System.Windows.Application
             quickAccess.Register("Data Source", "مصدر البيانات", AppPage.DataSource);
             quickAccess.Register("Data Preview", "معاينة البيانات", AppPage.DataPreview);
             quickAccess.Register("Field Mapping", "تعيين الحقول", AppPage.Mapping);
-            quickAccess.Register("Template", "اختيار القالب", AppPage.Template);
             quickAccess.Register("Export Options", "خيارات التصدير", AppPage.Export);
-            quickAccess.Register("Migration Progress", "تقدم الترحيل", AppPage.Progress);
+            quickAccess.Register("Migration Progress", "تقدم التصدير", AppPage.Progress);
             quickAccess.Register("Migration Result", "النتيجة", AppPage.Result);
             quickAccess.Register("Import History", "سجل الترحيلات", AppPage.History);
             quickAccess.Register("Storage Settings", "إعدادات التخزين", AppPage.Storage);
-            quickAccess.Register("Settings", "الإعدادات", AppPage.Settings);
 
             var mainWindow = _host.Services.GetRequiredService<MainWindow>();
             mainWindow.Show();

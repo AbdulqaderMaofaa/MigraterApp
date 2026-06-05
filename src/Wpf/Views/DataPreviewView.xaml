@@ -3,8 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:conv="clr-namespace:Migrix.Wpf.Converters"
              xmlns:local="clr-namespace:Migrix.Wpf.Services"
              mc:Ignorable="d">
+    <UserControl.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        <conv:InverseBooleanConverter x:Key="InverseBool"/>
+    </UserControl.Resources>
     <Grid>
         <Border Style="{StaticResource PageCardWide}">
             <Grid>
@@ -19,7 +24,6 @@
                 <TextBlock Text="{local:Localize DpTitle}" Style="{StaticResource H1}"/>
                 <TextBlock Grid.Row="1" Text="{local:Localize DpSubtitle}" Style="{StaticResource Subtitle}"/>
 
-                <!-- Info bar -->
                 <Border Grid.Row="2" Background="#F5F5F5" CornerRadius="8" Padding="16,10" Margin="0,0,0,16">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -29,13 +33,13 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"
-                                   Text="{Binding TableName, StringFormat='{}{0}'}"/>
+                                   Text="{Binding TableName}"/>
                         <TextBlock Grid.Column="1" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
                                    VerticalAlignment="Center" Margin="16,0,0,0"
-                                   Text="{Binding TotalRowCount, StringFormat='Total: {0:N0} records'}"/>
+                                   Text="{Binding TotalRowCountText}"/>
                         <TextBlock Grid.Column="2" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
                                    VerticalAlignment="Center" Margin="0,0,16,0"
-                                   Text="{Binding TotalRecords, StringFormat='Sample: {0} rows'}"/>
+                                   Text="{Binding SampleRowsText}"/>
                         <Button Grid.Column="3"
                                 Content="{local:Localize DpRefresh}"
                                 Style="{StaticResource SecondaryButton}"
@@ -44,19 +48,22 @@
                     </Grid>
                 </Border>
 
-                <!-- Data Table -->
                 <Border Grid.Row="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" MinHeight="200">
-                    <DataGrid ItemsSource="{Binding PreviewTable.DefaultView}"
-                              AutoGenerateColumns="True"
-                              IsReadOnly="True"
-                              AlternatingRowBackground="#F5F5F5"
-                              RowBackground="White"
-                              BorderThickness="0"
-                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                              ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                    <Grid>
+                        <DataGrid ItemsSource="{Binding PreviewTable.DefaultView}"
+                                  AutoGenerateColumns="True"
+                                  IsReadOnly="True"
+                                  AlternatingRowBackground="#F5F5F5"
+                                  RowBackground="White"
+                                  BorderThickness="0"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                  ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                        <TextBlock Text="{local:Localize DpEmptyState}"
+                                   Style="{StaticResource EmptyStateText}"
+                                   Visibility="{Binding HasPreviewData, Converter={StaticResource InverseBool}}"/>
+                    </Grid>
                 </Border>
 
-                <!-- Navigation -->
                 <Grid Grid.Row="4" Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -73,6 +80,15 @@
                             Margin="8,0,0,0"/>
                 </Grid>
             </Grid>
+        </Border>
+
+        <Border Background="#80FFFFFF"
+                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ProgressBar IsIndeterminate="True" Width="200" Height="4"/>
+                <TextBlock Text="{local:Localize BusyLoading}" Margin="0,12,0,0"
+                           Foreground="{StaticResource TextSecondaryBrush}"/>
+            </StackPanel>
         </Border>
     </Grid>
 </UserControl>

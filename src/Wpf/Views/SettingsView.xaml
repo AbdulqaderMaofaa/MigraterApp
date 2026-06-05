@@ -8,6 +8,7 @@
              mc:Ignorable="d">
     <UserControl.Resources>
         <conv:InverseBooleanConverter x:Key="InverseBool"/>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <Border Style="{StaticResource PageCard}" Margin="16">
@@ -15,8 +16,9 @@
                 <TextBlock Text="{local:Localize StTitle}" Style="{StaticResource H1}"/>
                 <TextBlock Text="{local:Localize StSubtitle}" Style="{StaticResource Subtitle}"/>
 
-                <!-- Yusr API Settings -->
-                <Border Style="{StaticResource SectionCard}">
+                <!-- Yusr API Settings (deferred — Excel-only mode) -->
+                <Border Style="{StaticResource SectionCard}"
+                        Visibility="{Binding ShowErpSettings, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Text="{local:Localize StApiSection}" Margin="0,0,0,12"/>
                         <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize StApiUrl}"/>
@@ -35,7 +37,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0"
-                                    Background="{Binding AuthStatusColor}" CornerRadius="6"
+                                    Background="{Binding AuthStatusBrush}" CornerRadius="6"
                                     Padding="12,6" VerticalAlignment="Center"
                                     HorizontalAlignment="Left">
                                 <TextBlock Text="{Binding AuthStatusText}" FontSize="12" Foreground="White"/>

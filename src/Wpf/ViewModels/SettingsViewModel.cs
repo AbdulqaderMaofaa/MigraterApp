@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using System.Windows.Media;
 using Migrix.Application.Interfaces;
 using Migrix.Wpf.Services;
 
@@ -10,6 +11,8 @@ public sealed class SettingsViewModel : ViewModelBase
     private readonly IErpAuthService _erpAuth;
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialog;
+
+    public bool ShowErpSettings => false;
 
     public SettingsViewModel(
         IAppSettingsService settings,
@@ -65,7 +68,7 @@ public sealed class SettingsViewModel : ViewModelBase
         {
             SetProperty(ref _isAuthenticated, value);
             OnPropertyChanged(nameof(AuthStatusText));
-            OnPropertyChanged(nameof(AuthStatusColor));
+            OnPropertyChanged(nameof(AuthStatusBrush));
         }
     }
 
@@ -79,7 +82,8 @@ public sealed class SettingsViewModel : ViewModelBase
     public string AuthStatusText => IsAuthenticated
         ? LocalizationService.Instance["StAuthConnected"]
         : LocalizationService.Instance["StAuthDisconnected"];
-    public string AuthStatusColor => IsAuthenticated ? "#388E3C" : "#F57C00";
+    public Brush AuthStatusBrush => new SolidColorBrush(
+        (Color)ColorConverter.ConvertFromString(IsAuthenticated ? "#388E3C" : "#F57C00")!);
 
     public ICommand SaveCommand { get; }
     public ICommand TestConnectionCommand { get; }

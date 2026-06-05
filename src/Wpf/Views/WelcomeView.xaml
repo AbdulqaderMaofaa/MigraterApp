@@ -60,7 +60,7 @@
                                                 <TextBlock Text="{Binding CompletedAt, StringFormat={}{0:g}}" FontSize="11" Foreground="{StaticResource TextHintBrush}"/>
                                             </StackPanel>
                                             <TextBlock Grid.Column="1"
-                                                       Text="{Binding ProcessedRecords, StringFormat={}{0} records}"
+                                                       Text="{Binding RecordsLabel}"
                                                        FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
                                                        VerticalAlignment="Center" Margin="0,0,16,0"/>
                                             <Border Grid.Column="2" CornerRadius="10" Padding="10,2" VerticalAlignment="Center">
@@ -74,18 +74,7 @@
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Border.Style>
-                                                <TextBlock FontSize="11" Foreground="White">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Text" Value="Completed"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding Success}" Value="False">
-                                                                    <Setter Property="Text" Value="Failed"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
+                                                <TextBlock FontSize="11" Foreground="White" Text="{Binding StatusLabel}"/>
                                             </Border>
                                         </Grid>
                                     </Border>
@@ -103,8 +92,8 @@
 
                 <Separator Margin="0,16" Visibility="{Binding HasRecentActivities, Converter={StaticResource BoolToVis}}"/>
 
-                <Button Content="{local:Localize Settings}"
-                        Command="{Binding GoToSettingsCommand}"
+                <Button Content="{local:Localize StorageSettings}"
+                        Command="{Binding GoToStorageCommand}"
                         Style="{StaticResource GhostButton}"
                         HorizontalAlignment="Left"/>
             </StackPanel>

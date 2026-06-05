@@ -9,17 +9,17 @@ namespace Migrix.Infrastructure.Repositories;
 
 public sealed class MigrationJobRepository : IMigrationJobRepository
 {
+    private const string EncryptedPrefix = "dpapi:";
+
     private readonly List<MigrationJobState> _jobs = [];
     private readonly string _persistencePath;
+    private readonly IStorageService _storage;
     private readonly object _lock = new();
 
-    public MigrationJobRepository(IStorageService? storage = null)
+    public MigrationJobRepository(IStorageService storage)
     {
-        _persistencePath = storage != null
-            ? Path.Combine(storage.BasePath, "Jobs")
-            : Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Migrix", "Jobs");
+        _storage = storage;
+        _persistencePath = Path.Combine(storage.BasePath, "Jobs");
         Directory.CreateDirectory(_persistencePath);
         LoadFromDisk();
     }
@@ -98,13 +98,44 @@ public sealed class MigrationJobRepository : IMigrationJobRepository
         try
         {
             var filePath = GetJobFilePath(job.Id);
-            var json = JsonSerializer.Serialize(job, MigrixJsonOptions.Default);
+            var toPersist = PrepareForPersistence(job);
+            var json = JsonSerializer.Serialize(toPersist, MigrixJsonOptions.Default);
             File.WriteAllText(filePath, json);
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Failed to persist job: {ex.Message}");
         }
+    }
+
+    private MigrationJobState PrepareForPersistence(MigrationJobState job)
+    {
+        var config = job.Request.ConnectionConfig;
+        if (config == null || string.IsNullOrEmpty(config.Password))
+            return job;
+        if (config.Password.StartsWith(EncryptedPrefix, StringComparison.Ordinal))
+            return job;
+
+        var encryptedConfig = config with
+        {
+            Password = EncryptedPrefix + _storage.EncryptString(config.Password)
+        };
+
+        return new MigrationJobState
+        {
+            Id = job.Id,
+            Request = job.Request with { ConnectionConfig = encryptedConfig },
+            Status = job.Status,
+            CreatedAt = job.CreatedAt,
+            StartedAt = job.StartedAt,
+            CompletedAt = job.CompletedAt,
+            TotalRecords = job.TotalRecords,
+            ProcessedRecords = job.ProcessedRecords,
+            FailedRecords = job.FailedRecords,
+            OutputFilePath = job.OutputFilePath,
+            ErrorMessage = job.ErrorMessage,
+            LastWizardStep = job.LastWizardStep
+        };
     }
 
     private void LoadFromDisk()
@@ -119,8 +150,10 @@ public sealed class MigrationJobRepository : IMigrationJobRepository
                 {
                     var json = File.ReadAllText(file);
                     var job = JsonSerializer.Deserialize<MigrationJobState>(json, MigrixJsonOptions.Default);
-                    if (job != null)
-                        _jobs.Add(job);
+                    if (job == null) continue;
+
+                    DecryptJobPassword(job);
+                    _jobs.Add(job);
                 }
                 catch (Exception ex)
                 {
@@ -131,6 +164,29 @@ public sealed class MigrationJobRepository : IMigrationJobRepository
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Failed to load jobs: {ex.Message}");
+        }
+    }
+
+    private void DecryptJobPassword(MigrationJobState job)
+    {
+        var config = job.Request.ConnectionConfig;
+        var password = config?.Password;
+        if (string.IsNullOrEmpty(password) || !password.StartsWith(EncryptedPrefix, StringComparison.Ordinal))
+            return;
+
+        try
+        {
+            var cipher = password[EncryptedPrefix.Length..];
+            var decrypted = config! with { Password = _storage.DecryptString(cipher) };
+            job.Request = job.Request with { ConnectionConfig = decrypted };
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Failed to decrypt job password: {ex.Message}");
+            job.Request = job.Request with
+            {
+                ConnectionConfig = config! with { Password = string.Empty }
+            };
         }
     }
 

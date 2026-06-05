@@ -8,11 +8,13 @@
              mc:Ignorable="d">
     <UserControl.Resources>
         <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        <conv:InverseBooleanConverter x:Key="InverseBool"/>
     </UserControl.Resources>
     <Grid>
         <Border Style="{StaticResource PageCardWide}">
             <Grid>
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -23,11 +25,35 @@
                 <TextBlock Text="{local:Localize McTitle}" Style="{StaticResource H1}"/>
                 <TextBlock Grid.Row="1" Text="{local:Localize McSubtitle}" Style="{StaticResource Subtitle}"/>
 
+                <!-- Profile suggestion -->
+                <Border Grid.Row="2" Background="#E8F5E9" CornerRadius="8" Padding="16,10" Margin="0,0,0,12"
+                        Visibility="{Binding SuggestionAvailable, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding SuggestionText}" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1"
+                                Content="{local:Localize McAcceptSuggestion}"
+                                Command="{Binding AcceptSuggestionCommand}"
+                                Style="{StaticResource SecondaryButton}"
+                                Padding="12,4" MinWidth="0" Margin="0,0,8,0"/>
+                        <Button Grid.Column="2"
+                                Content="{local:Localize McIgnoreSuggestion}"
+                                Command="{Binding IgnoreSuggestionCommand}"
+                                Style="{StaticResource GhostButton}"
+                                Padding="12,4" MinWidth="0"/>
+                    </Grid>
+                </Border>
+
                 <!-- Action Buttons -->
-                <Border Grid.Row="2" Background="#F5F5F5" CornerRadius="8" Padding="16,10" Margin="0,0,0,16">
+                <Border Grid.Row="3" Background="#F5F5F5" CornerRadius="8" Padding="16,10" Margin="0,0,0,16">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
@@ -39,11 +65,16 @@
                                     Command="{Binding AutoMapCommand}"
                                     Padding="16,6" MinWidth="0" Margin="0,0,8,0"/>
                             <Button Grid.Column="1"
+                                    Content="{local:Localize McLoadProfile}"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding LoadProfileCommand}"
+                                    Padding="16,6" MinWidth="0" Margin="0,0,8,0"/>
+                            <Button Grid.Column="2"
                                     Content="{local:Localize McAddMapping}"
                                     Style="{StaticResource SecondaryButton}"
                                     Command="{Binding AddMappingCommand}"
                                     Padding="16,6" MinWidth="0" Margin="0,0,0,0"/>
-                            <Button Grid.Column="3"
+                            <Button Grid.Column="4"
                                     Content="{local:Localize McRemove}"
                                     Style="{StaticResource DangerButton}"
                                     Command="{Binding RemoveMappingCommand}"
@@ -84,7 +115,7 @@
                                             Margin="8,0,0,0"/>
                                 </Grid>
                                 <Button Grid.Row="1"
-                                        Content="إلغاء"
+                                        Content="{local:Localize Cancel}"
                                         Command="{Binding CancelAddMappingCommand}"
                                         Style="{StaticResource GhostButton}"
                                         HorizontalAlignment="Left"
@@ -94,35 +125,41 @@
 
                         <TextBox x:Name="FieldFilterBox"
                                  Margin="0,8,0,0" Padding="8,4"
+                                 ToolTip="{local:Localize McFilterPlaceholder}"
                                  TextChanged="FieldFilterBox_TextChanged"/>
                     </StackPanel>
                 </Border>
 
                 <!-- Mapping Table -->
-                <Border Grid.Row="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" MinHeight="250">
-                    <ListView x:Name="MappingListView" ItemsSource="{Binding FieldMappings}"
-                              SelectedItem="{Binding SelectedMapping}"
-                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                              ScrollViewer.VerticalScrollBarVisibility="Auto">
-                        <ListView.View>
-                            <GridView>
-                                <GridViewColumn Header="{local:Localize McSourceField}" Width="180"
-                                                DisplayMemberBinding="{Binding SourceField}"/>
-                                <GridViewColumn Header="{local:Localize McTargetField}" Width="180"
-                                                DisplayMemberBinding="{Binding TargetField}"/>
-                                <GridViewColumn Header="{local:Localize McDataType}" Width="110"
-                                                DisplayMemberBinding="{Binding DataType}"/>
-                                <GridViewColumn Header="{local:Localize McRequired}" Width="80"
-                                                DisplayMemberBinding="{Binding IsRequired}"/>
-                                <GridViewColumn Header="{local:Localize McDefault}" Width="130"
-                                                DisplayMemberBinding="{Binding DefaultValue}"/>
-                            </GridView>
-                        </ListView.View>
-                    </ListView>
+                <Border Grid.Row="4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" MinHeight="250">
+                    <Grid>
+                        <ListView x:Name="MappingListView" ItemsSource="{Binding FieldMappings}"
+                                  SelectedItem="{Binding SelectedMapping}"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                  ScrollViewer.VerticalScrollBarVisibility="Auto">
+                            <ListView.View>
+                                <GridView>
+                                    <GridViewColumn Header="{local:Localize McSourceField}" Width="180"
+                                                    DisplayMemberBinding="{Binding SourceField}"/>
+                                    <GridViewColumn Header="{local:Localize McTargetField}" Width="180"
+                                                    DisplayMemberBinding="{Binding TargetField}"/>
+                                    <GridViewColumn Header="{local:Localize McDataType}" Width="110"
+                                                    DisplayMemberBinding="{Binding DataType}"/>
+                                    <GridViewColumn Header="{local:Localize McRequired}" Width="80"
+                                                    DisplayMemberBinding="{Binding IsRequired}"/>
+                                    <GridViewColumn Header="{local:Localize McDefault}" Width="130"
+                                                    DisplayMemberBinding="{Binding DefaultValue}"/>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                        <TextBlock Text="{local:Localize McEmptyState}"
+                                   Style="{StaticResource EmptyStateText}"
+                                   Visibility="{Binding HasFieldMappings, Converter={StaticResource InverseBool}}"/>
+                    </Grid>
                 </Border>
 
                 <!-- Navigation -->
-                <Grid Grid.Row="4" Margin="0,16,0,0">
+                <Grid Grid.Row="5" Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -142,6 +179,15 @@
                             Command="{Binding NextCommand}"/>
                 </Grid>
             </Grid>
+        </Border>
+
+        <Border Background="#80FFFFFF"
+                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ProgressBar IsIndeterminate="True" Width="200" Height="4"/>
+                <TextBlock Text="{local:Localize BusyLoading}" Margin="0,12,0,0"
+                           Foreground="{StaticResource TextSecondaryBrush}"/>
+            </StackPanel>
         </Border>
     </Grid>
 </UserControl>
