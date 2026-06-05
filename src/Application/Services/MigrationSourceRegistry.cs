@@ -33,11 +33,10 @@ public sealed class MigrationSourceRegistry(IMigrationLogger logger) : IMigratio
             s.ProfileName.Equals(profileName, StringComparison.OrdinalIgnoreCase));
 
     public IReadOnlyList<MigrationSourceDto> GetSourcesForBulkExport(bool includeOptional) =>
-        Sources
+        [.. Sources
             .Where(s => includeOptional || !s.IsOptional)
             .OrderBy(s => s.ExportOrder)
-            .ThenBy(s => s.ViewName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .ThenBy(s => s.ViewName, StringComparer.OrdinalIgnoreCase)];
 
     private IReadOnlyList<MigrationSourceDto> LoadSources()
     {
@@ -82,8 +81,8 @@ public sealed class MigrationSourceRegistry(IMigrationLogger logger) : IMigratio
                     ExportOrder = exportOrder,
                     IsOptional = OptionalOrders.Contains(exportOrder),
                     OrderByClause = SourceOrderBy.GetValueOrDefault(config.LegacyTableName),
-                    SourceFields = orderedFields.Select(f => f.SourceField).ToList(),
-                    TargetColumns = orderedFields.Select(f => f.TargetField).ToList()
+                    SourceFields = [.. orderedFields.Select(f => f.SourceField)],
+                    TargetColumns = [.. orderedFields.Select(f => f.TargetField)]
                 });
             }
             catch (Exception ex)

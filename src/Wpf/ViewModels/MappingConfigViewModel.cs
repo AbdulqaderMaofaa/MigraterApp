@@ -493,7 +493,7 @@ public sealed class MappingConfigViewModel : ViewModelBase
 
     private async Task GoToExportAsync()
     {
-        _mainVm.CurrentRequest.InlineFieldMappings = FieldMappings.ToList();
+        _mainVm.CurrentRequest.InlineFieldMappings = [.. FieldMappings];
         await _mainVm.SaveDraftAsync(AppWizardStep.Export);
         _navigation.NavigateTo(AppPage.Export);
     }

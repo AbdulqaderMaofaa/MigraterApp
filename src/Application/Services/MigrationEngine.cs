@@ -452,14 +452,13 @@ public sealed class MigrationEngine(
         Directory.CreateDirectory(bulkOutputDir);
 
         var sources = sourceIds is { Count: > 0 }
-            ? sourceRegistry.GetAllSources()
+            ? [.. sourceRegistry.GetAllSources()
                 .Where(s =>
                     sourceIds.Contains(s.SourceId, StringComparer.OrdinalIgnoreCase) ||
                     sourceIds.Contains(s.ViewName, StringComparer.OrdinalIgnoreCase) ||
                     sourceIds.Contains(s.ProfileName, StringComparer.OrdinalIgnoreCase))
                 .OrderBy(s => s.ExportOrder)
-                .ThenBy(s => s.ViewName, StringComparer.OrdinalIgnoreCase)
-                .ToList()
+                .ThenBy(s => s.ViewName, StringComparer.OrdinalIgnoreCase)]
             : sourceRegistry.GetSourcesForBulkExport(includeOptionalSources);
 
         var requiredTables = sources
@@ -623,7 +622,7 @@ public sealed class MigrationEngine(
     private static IReadOnlyList<string> GetTargetColumns(MigrationSourceDto? source, MappingProfile profile) =>
         source?.TargetColumns.Count > 0
             ? source.TargetColumns
-            : profile.MappingRules.OrderBy(r => r.OrdinalPosition).Select(r => r.TargetField).ToList();
+            : [.. profile.MappingRules.OrderBy(r => r.OrdinalPosition).Select(r => r.TargetField)];
 
     private async Task<MappingProfile> LoadMappingProfileAsync(MigrationRequest request,
         IReadOnlyList<Dictionary<string, object>> sampleData)

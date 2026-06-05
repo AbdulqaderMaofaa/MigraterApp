@@ -244,7 +244,7 @@ public sealed class LegacyDataExtractor(
               """;
 
         var found = await connection.QueryAsync<string>(sql, new { Names = names });
-        return found.ToList();
+        return [.. found];
     }
 
     private static string BuildFromSource(string tableName, string? sourceQuery, DatabaseProvider provider)

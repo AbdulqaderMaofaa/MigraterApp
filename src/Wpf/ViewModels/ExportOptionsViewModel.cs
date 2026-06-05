@@ -135,10 +135,9 @@ public sealed class ExportOptionsViewModel : ViewModelBase
 
         if (request.ExportScope == ExportScope.AllEntities)
         {
-            request.BulkSourceIds = BulkSources
+            request.BulkSourceIds = [.. BulkSources
                 .Where(s => s.IsSelected)
-                .Select(s => s.SourceId)
-                .ToList();
+                .Select(s => s.SourceId)];
         }
 
         var s = _settings.Current;
