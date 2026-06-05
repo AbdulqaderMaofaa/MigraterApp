@@ -39,11 +39,13 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <ComboBox Grid.Column="0"
+                            <ComboBox x:Name="ServerComboBox"
+                                      Grid.Column="0"
                                       IsEditable="True"
                                       HorizontalAlignment="Stretch"
                                       ItemsSource="{Binding Servers}"
-                                      Text="{Binding Server, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                      Text="{Binding Server, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      SelectionChanged="ServerComboBox_SelectionChanged"
                                       IsTextSearchEnabled="True"/>
                             <Button Grid.Column="1"
                                     Content="⟳"

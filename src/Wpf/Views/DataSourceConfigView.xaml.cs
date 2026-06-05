@@ -26,6 +26,15 @@ public partial class DataSourceConfigView : UserControl
         };
     }
 
+    private void ServerComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.AddedItems.Count == 0 || e.AddedItems[0] is not string server)
+            return;
+
+        if (!string.Equals(_viewModel.Server, server, StringComparison.Ordinal))
+            _viewModel.Server = server;
+    }
+
     private void TablesFilterBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         var view = CollectionViewSource.GetDefaultView(TablesListBox.ItemsSource);

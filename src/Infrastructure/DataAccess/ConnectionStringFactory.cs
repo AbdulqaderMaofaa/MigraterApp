@@ -24,7 +24,10 @@ public sealed class ConnectionStringFactory : IConnectionStringFactory
             DataSource = config.Server,
             InitialCatalog = config.Database,
             ConnectTimeout = config.ConnectionTimeoutSeconds,
-            TrustServerCertificate = config.TrustServerCertificate
+            TrustServerCertificate = config.TrustServerCertificate,
+            Encrypt = config.TrustServerCertificate
+                ? SqlConnectionEncryptOption.Mandatory
+                : SqlConnectionEncryptOption.Optional
         };
 
         if (config.TrustedConnection)

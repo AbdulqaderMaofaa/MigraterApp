@@ -1,8 +1,10 @@
 using System.IO;
+using System.Text.Json;
 using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
 using Migrix.Domain.Entities;
 using Migrix.Domain.Enums;
+using Migrix.Shared.Json;
 using Migrix.Shared.Localization;
 using Migrix.Domain.ValueObjects;
 
@@ -549,6 +551,8 @@ public sealed class MigrationEngine(
         var succeeded = items.Count(i => i.Status == MigrationStatus.Completed);
         var failed = items.Count(i => i.Status == MigrationStatus.Failed);
 
+        await WriteBulkReportAsync(bulkOutputDir, items, ct);
+
         return new BulkMigrationResult
         {
             JobId = jobId,
@@ -564,6 +568,16 @@ public sealed class MigrationEngine(
             CompletedAt = DateTime.UtcNow,
             Items = items
         };
+    }
+
+    private static async Task WriteBulkReportAsync(
+        string outputDirectory,
+        IReadOnlyList<BulkExportItemResult> items,
+        CancellationToken ct)
+    {
+        var reportPath = Path.Combine(outputDirectory, "bulk-export-report.json");
+        var json = JsonSerializer.Serialize(items, MigrixJsonOptions.Default);
+        await File.WriteAllTextAsync(reportPath, json, ct);
     }
 
     private void ApplyApiBaseUrl(MigrationRequest request)

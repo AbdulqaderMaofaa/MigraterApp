@@ -97,7 +97,7 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         }
     }
 
-    private bool _trustServerCertificate;
+    private bool _trustServerCertificate = true;
     public bool TrustServerCertificate
     {
         get => _trustServerCertificate;
@@ -177,7 +177,7 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
     public ObservableCollection<MigrationViewItem> MigrationViews { get; } = [];
 
     public bool CanProceed => ConnectionTested &&
-        (IsAllEntitiesMode || SelectedView != null);
+        (IsAllEntitiesMode ? MigrationViews.Count > 0 : SelectedView != null);
 
     public ICommand TestConnectionCommand { get; }
     public ICommand NextCommand { get; }
@@ -264,6 +264,9 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         if (!string.IsNullOrWhiteSpace(s.LastOutputDirectory))
             _mainVm.CurrentRequest.OutputDirectory = s.LastOutputDirectory;
 
+        if (!string.IsNullOrWhiteSpace(_server))
+            _ = DebouncedLoadDatabasesAsync();
+
         _ = DiscoverServersAsync();
     }
 
@@ -317,10 +320,10 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         }
 
         Databases.Clear();
-        Database = null!;
         ConnectionTested = false;
         MigrationViews.Clear();
         SelectedView = null;
+        var previousDatabase = _database;
         StatusMessage = LocalizationService.Instance["DsLoadingDatabases"];
         try
         {
@@ -328,6 +331,13 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
                 _server, UseWindowsAuth, UserId, Password, _databaseType, TrustServerCertificate);
             foreach (var db in dbs)
                 Databases.Add(db);
+
+            if (!string.IsNullOrWhiteSpace(previousDatabase) &&
+                Databases.Any(db => db.Equals(previousDatabase, StringComparison.OrdinalIgnoreCase)))
+                Database = previousDatabase;
+            else if (Databases.Count == 1)
+                Database = Databases[0];
+
             StatusMessage = Databases.Count > 0
                 ? string.Format(LocalizationService.Instance["DsDatabasesFound"], Databases.Count)
                 : LocalizationService.Instance["DsNoDatabasesFound"];
@@ -409,11 +419,18 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
                 });
             }
 
-            var viewsMsg = string.Format(LocalizationService.Instance["MigrationViewsFound"], MigrationViews.Count);
+            var viewsMsg = MigrationViews.Count > 0
+                ? string.Format(LocalizationService.Instance["MigrationViewsFound"], MigrationViews.Count)
+                : LocalizationService.Instance["DsNoMigrationViewsFound"];
             StatusMessage = viewsMsg;
             _logger.LogInfo($"Loaded {MigrationViews.Count} migration views from {Database}");
 
+            if (MigrationViews.Count == 0)
+                _dialog.ShowWarning(LocalizationService.Instance["WarnDsNoMigrationViews"]);
+
             _mainVm.CurrentRequest.ConnectionConfig = config;
+            OnPropertyChanged(nameof(CanProceed));
+            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
         }
         catch (Exception ex)
         {

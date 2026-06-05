@@ -47,7 +47,8 @@
                             <DataGridTextColumn Header="{local:Localize MrColView}" Binding="{Binding ViewName}" Width="*"/>
                             <DataGridTextColumn Header="{local:Localize MrColRecords}" Binding="{Binding RecordCount}" Width="70"/>
                             <DataGridTextColumn Header="{local:Localize MrColStatus}" Binding="{Binding Status}" Width="90"/>
-                            <DataGridTextColumn Header="{local:Localize MrColFile}" Binding="{Binding FilePath}" Width="2*"/>
+                            <DataGridTextColumn Header="{local:Localize MrColError}" Binding="{Binding ErrorMessage}" Width="2*"/>
+                            <DataGridTextColumn Header="{local:Localize MrColFile}" Binding="{Binding FilePath}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Border>
