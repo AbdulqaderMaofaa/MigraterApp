@@ -23,8 +23,6 @@ public partial class DataSourceConfigView : UserControl
                 PasswordBox.Password = viewModel.RestoredPassword;
                 viewModel.RestoredPassword = null;
             }
-            if (PasswordBox.IsEnabled)
-                PasswordBox.Focus();
         };
     }
 

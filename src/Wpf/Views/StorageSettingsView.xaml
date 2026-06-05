@@ -5,13 +5,16 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:conv="clr-namespace:Migrix.Wpf.Converters"
              xmlns:local="clr-namespace:Migrix.Wpf.Services"
-             mc:Ignorable="d">
+             mc:Ignorable="d"
+             HorizontalAlignment="Stretch"
+             VerticalAlignment="Stretch">
     <UserControl.Resources>
         <conv:InverseBooleanConverter x:Key="InverseBool"/>
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <Border Style="{StaticResource PageCard}" Margin="16">
-            <StackPanel>
+    <ScrollViewer x:Name="PageScroll" Style="{StaticResource ResponsivePageScrollViewer}">
+        <Grid Width="{Binding ViewportWidth, ElementName=PageScroll}">
+        <Border Style="{StaticResource PageCard}" Margin="0,0,0,16">
+            <StackPanel HorizontalAlignment="Stretch">
                 <TextBlock Text="{local:Localize SsTitle}" Style="{StaticResource H1}"/>
                 <TextBlock Text="{local:Localize SsSubtitle}" Style="{StaticResource Subtitle}"/>
 
@@ -126,5 +129,6 @@
                         Margin="0,8,0,0"/>
             </StackPanel>
         </Border>
+        </Grid>
     </ScrollViewer>
 </UserControl>

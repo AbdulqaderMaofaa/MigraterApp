@@ -144,7 +144,9 @@
         </Border>
 
         <!-- ██████ Main Content ██████████████████████████████████ -->
-        <ContentControl Grid.Row="2" x:Name="MainContent" Margin="32,24"/>
+        <ContentControl Grid.Row="2" x:Name="MainContent" Margin="16,12"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch"/>
 
         <!-- ██████ Status Bar ████████████████████████████████████ -->
         <Border Grid.Row="3" Background="#FAFAFA" Padding="20,8"

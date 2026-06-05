@@ -18,6 +18,7 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
     private readonly MainViewModel _mainVm;
     private readonly IAppSettingsService _settings;
     private CancellationTokenSource _loadDbCts = null!;
+    private Task? _discoverServersTask;
 
     private string _server = "";
     public string Server
@@ -41,14 +42,22 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
     public string UserId
     {
         get => _userId;
-        set => SetProperty(ref _userId, value);
+        set
+        {
+            if (!SetProperty(ref _userId, value)) return;
+            _ = DebouncedLoadDatabasesAsync();
+        }
     }
 
     private string _password = string.Empty;
     public string Password
     {
         get => _password;
-        set => SetProperty(ref _password, value);
+        set
+        {
+            if (!SetProperty(ref _password, value)) return;
+            _ = DebouncedLoadDatabasesAsync();
+        }
     }
 
     public string? RestoredPassword { get; set; }
@@ -81,14 +90,22 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
     public bool UseWindowsAuth
     {
         get => _useWindowsAuth;
-        set => SetProperty(ref _useWindowsAuth, value);
+        set
+        {
+            if (!SetProperty(ref _useWindowsAuth, value)) return;
+            _ = DebouncedLoadDatabasesAsync();
+        }
     }
 
     private bool _trustServerCertificate;
     public bool TrustServerCertificate
     {
         get => _trustServerCertificate;
-        set => SetProperty(ref _trustServerCertificate, value);
+        set
+        {
+            if (!SetProperty(ref _trustServerCertificate, value)) return;
+            _ = DebouncedLoadDatabasesAsync();
+        }
     }
 
     private bool _connectionTested;
@@ -190,6 +207,25 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         DiscoverServersCommand = new AsyncRelayCommand(async _ => await DiscoverServersAsync());
 
         RestoreLastConnection();
+
+        _navigation.NavigationChanged += OnNavigationChanged;
+    }
+
+    private async void OnNavigationChanged(AppPage page)
+    {
+        if (page != AppPage.DataSource)
+            return;
+
+        await OnNavigatedToAsync();
+    }
+
+    public async Task OnNavigatedToAsync()
+    {
+        if (Servers.Count == 0)
+            await DiscoverServersAsync();
+
+        if (!string.IsNullOrWhiteSpace(_server))
+            await DebouncedLoadDatabasesAsync();
     }
 
     private void RestoreLastConnection()
@@ -227,9 +263,20 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
             _mainVm.CurrentRequest.ErpEntityName = s.LastErpEntityName;
         if (!string.IsNullOrWhiteSpace(s.LastOutputDirectory))
             _mainVm.CurrentRequest.OutputDirectory = s.LastOutputDirectory;
+
+        _ = DiscoverServersAsync();
     }
 
-    private async Task DiscoverServersAsync()
+    private Task DiscoverServersAsync()
+    {
+        if (_discoverServersTask is { IsCompleted: false })
+            return _discoverServersTask;
+
+        _discoverServersTask = DiscoverServersCoreAsync();
+        return _discoverServersTask;
+    }
+
+    private async Task DiscoverServersCoreAsync()
     {
         StatusMessage = LocalizationService.Instance["DsDiscoveringServers"];
         try
@@ -246,6 +293,10 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         {
             StatusMessage = string.Format(LocalizationService.Instance["ErrDsDiscoverServers"], ex.Message);
         }
+        finally
+        {
+            _discoverServersTask = null;
+        }
     }
 
     private async Task DebouncedLoadDatabasesAsync()
@@ -258,6 +309,13 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(_server))
             return;
 
+        if (!UseWindowsAuth && (string.IsNullOrWhiteSpace(UserId) || string.IsNullOrWhiteSpace(Password)))
+        {
+            Databases.Clear();
+            StatusMessage = LocalizationService.Instance["DsEnterCredentialsToLoadDatabases"];
+            return;
+        }
+
         Databases.Clear();
         Database = null!;
         ConnectionTested = false;
@@ -266,7 +324,8 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         StatusMessage = LocalizationService.Instance["DsLoadingDatabases"];
         try
         {
-            var dbs = await _extractor.GetDatabasesAsync(_server, UseWindowsAuth, UserId, Password, _databaseType);
+            var dbs = await _extractor.GetDatabasesAsync(
+                _server, UseWindowsAuth, UserId, Password, _databaseType, TrustServerCertificate);
             foreach (var db in dbs)
                 Databases.Add(db);
             StatusMessage = Databases.Count > 0
@@ -276,8 +335,7 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         catch (Exception ex)
         {
             StatusMessage = string.Format(LocalizationService.Instance["ErrDsLoadDatabases"], ex.Message);
-            if (!string.IsNullOrWhiteSpace(_server))
-                _dialog.ShowWarning(string.Format(LocalizationService.Instance["WarnDsServerConnection"], _server, ex.Message));
+            _logger.LogWarning($"Failed to load databases for '{_server}': {ex.Message}", nameof(DataSourceConfigViewModel));
         }
     }
 

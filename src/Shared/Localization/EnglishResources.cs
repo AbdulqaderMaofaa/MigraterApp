@@ -325,6 +325,7 @@ internal static class EnglishResources
         ["DsLoadingDatabases"] = "Loading databases...",
         ["DsDatabasesFound"] = "Found {0} database(s)",
         ["DsNoDatabasesFound"] = "No databases found",
+        ["DsEnterCredentialsToLoadDatabases"] = "Enter user ID and password to load databases, or enable Windows Authentication.",
         ["ErrDsLoadDatabases"] = "Error loading databases: {0}",
         ["WarnDsServerConnection"] = "Could not connect to server {0}: {1}",
         ["WarnDsSelectDatabase"] = "Please select a database first",

@@ -20,5 +20,7 @@ public interface IDataExtractor
     Task<IReadOnlyList<string>> GetAvailableServersAsync(DatabaseProvider provider = DatabaseProvider.SqlServer, CancellationToken ct = default);
     Task<IReadOnlyList<string>> GetDatabasesAsync(string server, bool trustedConnection,
         string? userId = null, string? password = null,
-        DatabaseProvider provider = DatabaseProvider.SqlServer, CancellationToken ct = default);
+        DatabaseProvider provider = DatabaseProvider.SqlServer,
+        bool trustServerCertificate = false,
+        CancellationToken ct = default);
 }

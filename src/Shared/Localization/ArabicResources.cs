@@ -345,6 +345,7 @@ internal static class ArabicResources
         ["DsLoadingDatabases"] = "جارٍ تحميل قواعد البيانات...",
         ["DsDatabasesFound"] = "تم العثور على {0} قاعدة بيانات",
         ["DsNoDatabasesFound"] = "لم يتم العثور على قواعد بيانات",
+        ["DsEnterCredentialsToLoadDatabases"] = "أدخل اسم المستخدم وكلمة المرور لتحميل قواعد البيانات، أو فعّل مصادقة Windows.",
         ["ErrDsLoadDatabases"] = "خطأ في تحميل قواعد البيانات: {0}",
         ["WarnDsServerConnection"] = "تعذر الاتصال بالخادم {0}: {1}",
         ["WarnDsSelectDatabase"] = "يرجى اختيار قاعدة البيانات أولاً",

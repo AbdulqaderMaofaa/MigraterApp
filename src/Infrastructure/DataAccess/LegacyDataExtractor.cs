@@ -359,7 +359,9 @@ public sealed class LegacyDataExtractor(
 
     public async Task<IReadOnlyList<string>> GetDatabasesAsync(string server, bool trustedConnection,
         string? userId = null, string? password = null,
-        DatabaseProvider provider = DatabaseProvider.SqlServer, CancellationToken ct = default)
+        DatabaseProvider provider = DatabaseProvider.SqlServer,
+        bool trustServerCertificate = false,
+        CancellationToken ct = default)
     {
         var config = new ConnectionConfig
         {
@@ -368,8 +370,9 @@ public sealed class LegacyDataExtractor(
             UserId = userId ?? string.Empty,
             Password = password ?? string.Empty,
             TrustedConnection = trustedConnection,
+            TrustServerCertificate = trustServerCertificate,
             Provider = provider,
-            ConnectionTimeoutSeconds = 5
+            ConnectionTimeoutSeconds = 15
         };
 
         var connectionString = connectionStrings.Build(config);
