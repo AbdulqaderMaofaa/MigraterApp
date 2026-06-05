@@ -1,0 +1,18 @@
+{
+  "ProfileName": "دليل الحسابات → GlAccountChart",
+  "LegacyTableName": "vw_Migrix_GlAccounts",
+  "ErpEntityName": "GlAccount",
+  "TemplateId": "GlAccountChart",
+  "Description": "توليد Excel لدليل الحسابات — راجع docs/guids/COA-Import-Guide.md",
+  "FieldMappings": [
+    { "SourceField": "parentAccountNumber", "TargetField": "parentAccountNumber", "DataType": "String", "IsRequired": false, "OrdinalPosition": 0 },
+    { "SourceField": "accountNumber", "TargetField": "accountNumber", "DataType": "String", "IsRequired": true, "OrdinalPosition": 1 },
+    { "SourceField": "nameAr", "TargetField": "nameAr", "DataType": "String", "IsRequired": true, "OrdinalPosition": 2 },
+    { "SourceField": "nameEn", "TargetField": "nameEn", "DataType": "String", "IsRequired": false, "OrdinalPosition": 3 },
+    { "SourceField": "accountNature", "TargetField": "accountNature", "DataType": "String", "IsRequired": false, "OrdinalPosition": 4 },
+    { "SourceField": "level", "TargetField": "level", "DataType": "Integer", "IsRequired": true, "OrdinalPosition": 5 },
+    { "SourceField": "group", "TargetField": "group", "DataType": "String", "IsRequired": true, "OrdinalPosition": 6 },
+    { "SourceField": "classification", "TargetField": "classification", "DataType": "String", "IsRequired": true, "OrdinalPosition": 7 },
+    { "SourceField": "isParent", "TargetField": "isParent", "DataType": "Boolean", "IsRequired": false, "OrdinalPosition": 8 }
+  ]
+}

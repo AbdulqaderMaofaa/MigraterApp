@@ -9,6 +9,9 @@ public interface IValidationService
     IReadOnlyList<ValidationResult> ValidateDataset(
         IReadOnlyList<Dictionary<string, object>> data,
         IReadOnlyList<FieldMappingDto> mappings);
+    IReadOnlyList<ValidationResult> ValidateExportRows(
+        IReadOnlyList<Dictionary<string, object>> data,
+        IReadOnlyList<FieldMappingDto> mappings);
 }
 
 public sealed record ValidationError

@@ -60,7 +60,7 @@ public sealed class DialogService : IDialogService
 
     public string? ShowSelection(string prompt, IReadOnlyList<string> options)
     {
-        var dialog = new SelectionDialog(prompt, options.ToList());
+        var dialog = new SelectionDialog(prompt, [.. options]);
         return dialog.ShowDialog() == true ? dialog.SelectedItem : null;
     }
 

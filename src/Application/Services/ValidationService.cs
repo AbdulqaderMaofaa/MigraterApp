@@ -66,6 +66,43 @@ public sealed class ValidationService : IValidationService
         ];
     }
 
+    public IReadOnlyList<ValidationResult> ValidateExportRows(
+        IReadOnlyList<Dictionary<string, object>> data,
+        IReadOnlyList<FieldMappingDto> mappings)
+    {
+        if (data.Count == 0)
+            return [new ValidationResult { TotalRecords = 0 }];
+
+        var allErrors = new List<ValidationError>();
+
+        for (int i = 0; i < data.Count; i++)
+        {
+            foreach (var mapping in mappings.Where(m => m.IsRequired))
+            {
+                var value = data[i].TryGetValue(mapping.TargetField, out var v) ? v : null;
+                if (value == null || (value is string s && string.IsNullOrWhiteSpace(s)))
+                {
+                    allErrors.Add(new ValidationError
+                    {
+                        RecordIndex = i,
+                        Field = mapping.TargetField,
+                        Message = LocalizedStrings.Format("ErrRequiredFieldMissing", mapping.TargetField),
+                        Severity = ValidationSeverity.Error
+                    });
+                }
+            }
+        }
+
+        return
+        [
+            new ValidationResult
+            {
+                TotalRecords = data.Count,
+                Errors = allErrors
+            }
+        ];
+    }
+
     private static ValidationError? ValidateType(object value, FieldMappingDto mapping)
     {
         try

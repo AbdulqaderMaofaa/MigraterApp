@@ -67,4 +67,55 @@ public sealed class ValidationServiceTests
 
         errors.Should().BeEmpty();
     }
+
+    [Fact]
+    public void ValidateExportRows_ReportsMissingRequiredTargetField()
+    {
+        var data = new List<Dictionary<string, object>>
+        {
+            new() { ["nameAr"] = "" },
+            new() { ["nameAr"] = "valid" }
+        };
+        var mappings = new List<FieldMappingDto>
+        {
+            new()
+            {
+                SourceField = "nameAr",
+                TargetField = "nameAr",
+                DataType = "String",
+                IsRequired = true
+            }
+        };
+
+        var results = _sut.ValidateExportRows(data, mappings);
+
+        results.Should().ContainSingle();
+        results[0].ErrorCount.Should().Be(1);
+        results[0].Errors[0].Field.Should().Be("nameAr");
+        results[0].Errors[0].RecordIndex.Should().Be(0);
+    }
+
+    [Fact]
+    public void ValidateExportRows_PassesWhenRequiredTargetPresent()
+    {
+        var data = new List<Dictionary<string, object>>
+        {
+            new() { ["nameAr"] = "منتج" }
+        };
+        var mappings = new List<FieldMappingDto>
+        {
+            new()
+            {
+                SourceField = "nameAr",
+                TargetField = "nameAr",
+                DataType = "String",
+                IsRequired = true
+            }
+        };
+
+        var results = _sut.ValidateExportRows(data, mappings);
+
+        results.Should().ContainSingle();
+        results[0].ErrorCount.Should().Be(0);
+    }
 }

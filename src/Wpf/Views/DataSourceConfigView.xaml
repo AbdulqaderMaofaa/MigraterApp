@@ -19,7 +19,7 @@
                 <!-- Database Type -->
                 <Border Style="{StaticResource SectionCard}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="نوع قاعدة البيانات"/>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize DsDatabaseType}"/>
                         <ComboBox ItemsSource="{Binding DatabaseTypes}"
                                   SelectedValue="{Binding DatabaseType, Mode=TwoWay}"
                                   SelectedValuePath="Value"
@@ -45,13 +45,14 @@
                                     Content="⟳"
                                     Command="{Binding DiscoverServersCommand}"
                                     Style="{StaticResource IconButton}"
-                                    ToolTip="إعادة اكتشاف السيرفرات"
+                                    ToolTip="{local:Localize DsRediscoverServers}"
                                     Margin="8,0,0,12"/>
                         </Grid>
 
                         <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize DsDatabase}"/>
                         <ComboBox ItemsSource="{Binding Databases}"
-                                  SelectedItem="{Binding Database, Mode=TwoWay}"/>
+                                  SelectedItem="{Binding Database, Mode=TwoWay}"
+                                  IsEditable="True"/>
 
                         <CheckBox IsChecked="{Binding UseWindowsAuth}"
                                   Content="{local:Localize DsUseWindowsAuth}"/>
@@ -70,6 +71,19 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Export scope -->
+                <Border Style="{StaticResource SectionCard}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{local:Localize DsExportScope}" Margin="0,0,0,12"/>
+                        <RadioButton GroupName="ExportScope"
+                                     IsChecked="{Binding IsSingleEntityMode, Mode=TwoWay}"
+                                     Content="{local:Localize DsExportScopeSingle}"/>
+                        <RadioButton GroupName="ExportScope"
+                                     IsChecked="{Binding IsAllEntitiesMode, Mode=TwoWay}"
+                                     Content="{local:Localize DsExportScopeAll}"/>
+                    </StackPanel>
+                </Border>
+
                 <!-- Test Connection -->
                 <Button Content="{local:Localize DsTestConnection}"
                         Command="{Binding TestConnectionCommand}"
@@ -78,18 +92,19 @@
 
                 <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource StatusText}"/>
 
-                <!-- Select Table -->
-                <Border Style="{StaticResource SectionCard}" Margin="0,12,0,0">
+                <!-- Select Migration View -->
+                <Border Style="{StaticResource SectionCard}" Margin="0,12,0,0"
+                        Visibility="{Binding ShowViewSelection, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize DsSelectTable}"/>
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize DsSelectMigrationView}"/>
                         <TextBox x:Name="TablesFilterBox"
                                  Margin="0,4,0,4" Padding="8,4"
-                                 TextChanged="TablesFilterBox_TextChanged"
-                                 Visibility="{Binding ConnectionTested, Converter={StaticResource BoolToVis}}"/>
+                                 TextChanged="TablesFilterBox_TextChanged"/>
                         <ListBox x:Name="TablesListBox"
                                  Style="{StaticResource TablesListBox}"
-                                 ItemsSource="{Binding Tables}"
-                                 SelectedItem="{Binding SelectedTable, Mode=TwoWay}"
+                                 ItemsSource="{Binding MigrationViews}"
+                                 SelectedItem="{Binding SelectedView, Mode=TwoWay}"
+                                 DisplayMemberPath="DisplayName"
                                  MinHeight="160" MaxHeight="320"
                                  IsEnabled="{Binding ConnectionTested}"/>
                     </StackPanel>

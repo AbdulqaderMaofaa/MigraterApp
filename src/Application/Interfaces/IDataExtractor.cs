@@ -8,8 +8,11 @@ public interface IDataExtractor
 {
     Task<IReadOnlyList<LegacyTableSchema>> GetAvailableTablesAsync(ConnectionConfig config,
         CancellationToken ct = default);
+    Task<IReadOnlyList<string>> GetMigrationViewsAsync(ConnectionConfig config,
+        IReadOnlyList<string>? allowedViews = null, CancellationToken ct = default);
     Task<IReadOnlyList<Dictionary<string, object>>> ExtractDataAsync(ConnectionConfig config,
         string tableName, int? maxRecords = null, int offset = 0,
+        string? orderByClause = null,
         IProgress<int>? recordProgress = null, CancellationToken ct = default);
     Task<long> GetRecordCountAsync(ConnectionConfig config, string tableName,
         CancellationToken ct = default);

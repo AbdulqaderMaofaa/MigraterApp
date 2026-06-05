@@ -10,12 +10,13 @@ namespace Migrix.Wpf.ViewModels;
 public sealed class DataSourceConfigViewModel : ViewModelBase
 {
     private readonly IDataExtractor _extractor;
+    private readonly IMigrationSourceRegistry _sourceRegistry;
+    private readonly IMappingConfigurationService _mappingService;
     private readonly IMigrationLogger _logger;
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialog;
     private readonly MainViewModel _mainVm;
     private readonly IAppSettingsService _settings;
-    private readonly ISchemaCacheService _schemaCache;
     private CancellationTokenSource _loadDbCts = null!;
 
     private string _server = "";
@@ -63,10 +64,9 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
             Databases.Clear();
             Database = null!;
             ConnectionTested = false;
-            Tables.Clear();
-            SelectedTable = null!;
+            MigrationViews.Clear();
+            SelectedView = null;
             Server = "";
-            _schemaCache.Clear();
             _ = DiscoverServersAsync();
         }
     }
@@ -95,25 +95,65 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
     public bool ConnectionTested
     {
         get => _connectionTested;
-        set => SetProperty(ref _connectionTested, value);
-    }
-
-    private string _selectedTable = string.Empty;
-    public string SelectedTable
-    {
-        get => _selectedTable;
         set
         {
-            if (SetProperty(ref _selectedTable, value))
+            if (SetProperty(ref _connectionTested, value))
+            {
                 OnPropertyChanged(nameof(CanProceed));
+                OnPropertyChanged(nameof(ShowViewSelection));
+            }
+        }
+    }
+
+    private ExportScope _exportScope = ExportScope.SingleEntity;
+    public ExportScope ExportScope
+    {
+        get => _exportScope;
+        set
+        {
+            if (!SetProperty(ref _exportScope, value)) return;
+            _mainVm.CurrentRequest.ExportScope = value;
+            OnPropertyChanged(nameof(IsSingleEntityMode));
+            OnPropertyChanged(nameof(IsAllEntitiesMode));
+            OnPropertyChanged(nameof(CanProceed));
+            OnPropertyChanged(nameof(ShowViewSelection));
+        }
+    }
+
+    public bool IsSingleEntityMode
+    {
+        get => ExportScope == ExportScope.SingleEntity;
+        set { if (value) ExportScope = ExportScope.SingleEntity; }
+    }
+
+    public bool IsAllEntitiesMode
+    {
+        get => ExportScope == ExportScope.AllEntities;
+        set { if (value) ExportScope = ExportScope.AllEntities; }
+    }
+
+    public bool ShowViewSelection => ConnectionTested && IsSingleEntityMode;
+
+    private MigrationViewItem? _selectedView;
+    public MigrationViewItem? SelectedView
+    {
+        get => _selectedView;
+        set
+        {
+            if (SetProperty(ref _selectedView, value))
+            {
+                ApplySelectedView(value);
+                OnPropertyChanged(nameof(CanProceed));
+            }
         }
     }
 
     public ObservableCollection<string> Servers { get; } = [];
     public ObservableCollection<string> Databases { get; } = [];
-    public ObservableCollection<string> Tables { get; } = [];
+    public ObservableCollection<MigrationViewItem> MigrationViews { get; } = [];
 
-    public bool CanProceed => !string.IsNullOrWhiteSpace(SelectedTable) && ConnectionTested;
+    public bool CanProceed => ConnectionTested &&
+        (IsAllEntitiesMode || SelectedView != null);
 
     public ICommand TestConnectionCommand { get; }
     public ICommand NextCommand { get; }
@@ -121,20 +161,22 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
 
     public DataSourceConfigViewModel(
         IDataExtractor extractor,
+        IMigrationSourceRegistry sourceRegistry,
+        IMappingConfigurationService mappingService,
         IMigrationLogger logger,
         INavigationService navigation,
         IDialogService dialog,
         MainViewModel mainVm,
-        IAppSettingsService settings,
-        ISchemaCacheService schemaCache)
+        IAppSettingsService settings)
     {
         _extractor = extractor;
+        _sourceRegistry = sourceRegistry;
+        _mappingService = mappingService;
         _logger = logger;
         _navigation = navigation;
         _dialog = dialog;
         _mainVm = mainVm;
         _settings = settings;
-        _schemaCache = schemaCache;
 
         TestConnectionCommand = new AsyncRelayCommand(async _ => await TestConnectionAsync());
         NextCommand = new RelayCommand(_ => Next(), _ => CanProceed);
@@ -159,6 +201,11 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         if (!string.IsNullOrWhiteSpace(s.LastDatabase))
         {
             _database = s.LastDatabase;
+            OnPropertyChanged(nameof(Database));
+        }
+        else
+        {
+            _database = "NS20251";
             OnPropertyChanged(nameof(Database));
         }
         if (!string.IsNullOrWhiteSpace(s.LastUserId))
@@ -207,9 +254,8 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         Databases.Clear();
         Database = null!;
         ConnectionTested = false;
-        Tables.Clear();
-        SelectedTable = null!;
-        _schemaCache.Clear();
+        MigrationViews.Clear();
+        SelectedView = null;
         StatusMessage = LocalizationService.Instance["DsLoadingDatabases"];
         try
         {
@@ -253,7 +299,7 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
 
             if (result)
             {
-                await LoadTablesAsync(config);
+                await LoadMigrationViewsAsync(config);
                 SaveSettings();
             }
         }
@@ -268,22 +314,39 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         }
     }
 
-    private async Task LoadTablesAsync(ConnectionConfig config)
+    private async Task LoadMigrationViewsAsync(ConnectionConfig config)
     {
-        StatusMessage = LocalizationService.Instance["LoadingTables"];
+        StatusMessage = LocalizationService.Instance["LoadingMigrationViews"];
 
         try
         {
-            _schemaCache.Invalidate(config);
-            var tables = await _schemaCache.GetTablesAsync(config,
-                () => _extractor.GetAvailableTablesAsync(config));
-            Tables.Clear();
-            foreach (var table in tables)
-                Tables.Add(table.TableName);
+            var registrySources = _sourceRegistry.GetAllSources();
+            var allowedViews = registrySources.Select(s => s.ViewName).ToList();
+            var views = await _extractor.GetMigrationViewsAsync(config, allowedViews);
+            var profiles = await _mappingService.GetProfilesAsync();
 
-            var tablesMsg = string.Format(LocalizationService.Instance["TablesFound"], tables.Count);
-            StatusMessage = tablesMsg;
-            _logger.LogInfo($"Loaded {tables.Count} tables from {Database}");
+            MigrationViews.Clear();
+            foreach (var viewName in views)
+            {
+                var source = registrySources.FirstOrDefault(s =>
+                    s.ViewName.Equals(viewName, StringComparison.OrdinalIgnoreCase));
+                var profile = profiles.FirstOrDefault(p =>
+                    p.LegacyTableName.Equals(viewName, StringComparison.OrdinalIgnoreCase));
+
+                MigrationViews.Add(new MigrationViewItem
+                {
+                    ViewName = viewName,
+                    ProfileName = source?.ProfileName ?? profile?.Name ?? viewName,
+                    ErpEntityName = source?.ErpEntityName ?? profile?.ErpEntityName ?? viewName,
+                    TemplateId = source?.TemplateId ?? profile?.TemplateId,
+                    MappingProfileId = profile?.Id,
+                    IsOptional = source?.IsOptional ?? false
+                });
+            }
+
+            var viewsMsg = string.Format(LocalizationService.Instance["MigrationViewsFound"], MigrationViews.Count);
+            StatusMessage = viewsMsg;
+            _logger.LogInfo($"Loaded {MigrationViews.Count} migration views from {Database}");
 
             _mainVm.CurrentRequest.ConnectionConfig = config;
         }
@@ -292,6 +355,18 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
             StatusMessage = string.Format(LocalizationService.Instance["ErrGeneric"], ex.Message);
             _dialog.ShowError(string.Format(LocalizationService.Instance["ErrDsLoadTablesFailed"], ex.Message));
         }
+    }
+
+    private void ApplySelectedView(MigrationViewItem? view)
+    {
+        if (view == null)
+            return;
+
+        _mainVm.CurrentRequest.LegacyTableName = view.ViewName;
+        _mainVm.CurrentRequest.ErpEntityName = view.ErpEntityName;
+        _mainVm.CurrentRequest.TemplateId = view.TemplateId;
+        _mainVm.CurrentRequest.MappingProfileId = view.MappingProfileId;
+        _mainVm.CurrentRequest.JobName = view.ProfileName;
     }
 
     private void SaveSettings()
@@ -310,9 +385,20 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
 
     private async void Next()
     {
-        _mainVm.CurrentRequest.LegacyTableName = SelectedTable;
         _mainVm.CurrentRequest.ConnectionConfig = GetConfig();
+        _mainVm.CurrentRequest.ExportScope = ExportScope;
         SaveSettings();
+
+        if (IsAllEntitiesMode)
+        {
+            await _mainVm.SaveDraftAsync(AppWizardStep.Export);
+            _navigation.NavigateTo(AppPage.Export);
+            return;
+        }
+
+        if (SelectedView != null)
+            ApplySelectedView(SelectedView);
+
         await _mainVm.SaveDraftAsync(AppWizardStep.DataPreview);
         _navigation.NavigateTo(AppPage.DataPreview);
     }

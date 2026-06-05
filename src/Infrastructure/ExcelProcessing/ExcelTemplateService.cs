@@ -9,41 +9,25 @@ public sealed class ExcelTemplateService(IErpApiClient apiClient, IMigrationLogg
 {
     private static readonly Dictionary<string, TemplateInfoDto> BuiltInTemplates = new()
     {
-        ["Products"] = new TemplateInfoDto
-        {
-            Id = "Products",
-            Name = "المنتجات",
-            Version = "1.0",
-            Description = "قالب استيراد المنتجات"
-        },
-        ["Customers"] = new TemplateInfoDto
-        {
-            Id = "Customers",
-            Name = "العملاء",
-            Version = "1.0",
-            Description = "قالب استيراد العملاء"
-        },
-        ["Suppliers"] = new TemplateInfoDto
-        {
-            Id = "Suppliers",
-            Name = "الموردين",
-            Version = "1.0",
-            Description = "قالب استيراد الموردين"
-        },
-        ["Invoices"] = new TemplateInfoDto
-        {
-            Id = "Invoices",
-            Name = "الفواتير",
-            Version = "1.0",
-            Description = "قالب استيراد الفواتير"
-        },
-        ["Categories"] = new TemplateInfoDto
-        {
-            Id = "Categories",
-            Name = "التصنيفات",
-            Version = "1.0",
-            Description = "قالب استيراد التصنيفات"
-        },
+        ["GlAccountChart"] = Template("GlAccountChart", "دليل الحسابات", "قالب استيراد دليل الحسابات"),
+        ["TaxCategories"] = Template("TaxCategories", "تصنيفات الضريبة", "قالب استيراد تصنيفات ضريبة القيمة المضافة"),
+        ["Units"] = Template("Units", "وحدات القياس", "قالب استيراد وحدات القياس"),
+        ["ProductCategories"] = Template("ProductCategories", "مجموعات المنتجات", "قالب استيراد مجموعات المنتجات"),
+        ["Warehouses"] = Template("Warehouses", "المستودعات", "قالب استيراد المستودعات"),
+        ["Customers"] = Template("Customers", "العملاء", "قالب استيراد العملاء"),
+        ["Vendors"] = Template("Vendors", "الموردين", "قالب استيراد الموردين"),
+        ["Products"] = Template("Products", "المنتجات", "قالب استيراد المنتجات (وحدات + أسعار + ضريبة + مخزون)"),
+        ["OpeningBalance"] = Template("OpeningBalance", "الأرصدة الافتتاحية", "قالب استيراد الأرصدة الافتتاحية"),
+        ["OpeningInventory"] = Template("OpeningInventory", "مخزون افتتاحي", "قالب استيراد المخزون الافتتاحي"),
+        ["Currencies"] = Template("Currencies", "العملات", "قالب استيراد العملات"),
+    };
+
+    private static TemplateInfoDto Template(string id, string name, string description) => new()
+    {
+        Id = id,
+        Name = name,
+        Version = "1.0",
+        Description = description
     };
 
     public async Task<IReadOnlyList<TemplateInfoDto>> GetAvailableTemplatesAsync(

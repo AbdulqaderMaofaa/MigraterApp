@@ -92,6 +92,19 @@ public sealed class MigrationProgressViewModel : ViewModelBase
 
         try
         {
+            var request = _mainVm.CurrentRequest;
+            if (request.ConnectionConfig == null)
+            {
+                _dialog.ShowError(LocalizationService.Instance["ErrNoConnectionConfigured"]);
+                return;
+            }
+
+            if (request.ExportScope == ExportScope.AllEntities)
+            {
+                await RunBulkExportAsync(request, _cts.Token);
+                return;
+            }
+
             var progress = new Progress<ProgressInfo>(p =>
             {
                 Stage = p.Stage;
@@ -101,15 +114,9 @@ public sealed class MigrationProgressViewModel : ViewModelBase
                 StatusMessage = p.StatusMessage ?? string.Empty;
             });
 
-            var request = _mainVm.CurrentRequest;
-            if (request.ConnectionConfig == null)
-            {
-                _dialog.ShowError(LocalizationService.Instance["ErrNoConnectionConfigured"]);
-                return;
-            }
-
             Result = await _engine.ExecuteMigrationAsync(request, progress, _cts.Token);
             _mainVm.LastResult = Result;
+            _mainVm.LastBulkResult = null;
 
             if (Result.Status == MigrationStatus.Cancelled)
             {
@@ -144,6 +151,52 @@ public sealed class MigrationProgressViewModel : ViewModelBase
             _cts = null;
             _navigation.NavigateTo(AppPage.Result);
         }
+    }
+
+    private async Task RunBulkExportAsync(MigrationRequest request, CancellationToken ct)
+    {
+        var progress = new Progress<BulkProgressInfo>(p =>
+        {
+            Stage = p.Stage;
+            Current = p.CurrentIndex;
+            Total = p.TotalSources;
+            ProgressPercent = p.Percentage;
+            StatusMessage = p.StatusMessage ?? $"{p.ProfileName}: {p.Stage}";
+        });
+
+        var bulkResult = await _engine.ExecuteBulkExportAsync(
+            request.ConnectionConfig!,
+            request.OutputDirectory ?? string.Empty,
+            request.IncludeOptionalSources,
+            request.BulkSourceIds,
+            progress,
+            ct);
+
+        _mainVm.LastBulkResult = bulkResult;
+        _mainVm.LastResult = new MigrationResult
+        {
+            JobId = bulkResult.JobId,
+            JobName = LocalizationService.Instance["MsgBulkExportJobName"],
+            Status = bulkResult.Status,
+            TotalRecords = bulkResult.Items.Sum(i => i.RecordCount),
+            ProcessedRecords = bulkResult.Items.Where(i => i.Status == MigrationStatus.Completed).Sum(i => i.RecordCount),
+            FailedRecords = bulkResult.FailedCount,
+            OutputFilePath = bulkResult.OutputDirectory,
+            ErrorMessage = bulkResult.FailedCount > 0
+                ? string.Format(LocalizationService.Instance["ErrBulkExportFailedCount"], bulkResult.FailedCount)
+                : null,
+            StartedAt = bulkResult.StartedAt,
+            CompletedAt = bulkResult.CompletedAt
+        };
+        Result = _mainVm.LastResult;
+
+        if (bulkResult.Success)
+            _logger.LogInfo($"Bulk export completed: {bulkResult.SucceededCount} file(s).");
+        else
+            _dialog.ShowWarning(string.Format(
+                LocalizationService.Instance["MsgBulkExportFinished"],
+                bulkResult.SucceededCount,
+                bulkResult.FailedCount));
     }
 
     private void CancelMigration()

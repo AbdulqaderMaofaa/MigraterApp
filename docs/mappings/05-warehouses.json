@@ -1,0 +1,13 @@
+{
+  "ProfileName": "المستودعات → Warehouses",
+  "LegacyTableName": "vw_Migrix_Warehouses",
+  "ErpEntityName": "Warehouse",
+  "TemplateId": "Warehouses",
+  "Description": "توليد Excel للمستودعات — storeName في المخزون الافتتاحي يطابق nameAr",
+  "FieldMappings": [
+    { "SourceField": "code", "TargetField": "code", "DataType": "String", "IsRequired": true, "OrdinalPosition": 0 },
+    { "SourceField": "nameAr", "TargetField": "nameAr", "DataType": "String", "IsRequired": true, "OrdinalPosition": 1 },
+    { "SourceField": "nameEn", "TargetField": "nameEn", "DataType": "String", "IsRequired": false, "OrdinalPosition": 2 },
+    { "SourceField": "branchName", "TargetField": "branchName", "DataType": "String", "IsRequired": false, "OrdinalPosition": 3 }
+  ]
+}

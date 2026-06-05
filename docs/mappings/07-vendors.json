@@ -1,0 +1,23 @@
+{
+  "ProfileName": "الموردين → Vendors",
+  "LegacyTableName": "vw_Migrix_Vendors",
+  "ErpEntityName": "Vendor",
+  "TemplateId": "Vendors",
+  "Description": "توليد Excel للموردين — راجع docs/guids/Vendors_Import_Instructions.md",
+  "FieldMappings": [
+    { "SourceField": "nameAr", "TargetField": "nameAr", "DataType": "String", "IsRequired": true, "OrdinalPosition": 0 },
+    { "SourceField": "nameEn", "TargetField": "nameEn", "DataType": "String", "IsRequired": false, "OrdinalPosition": 1 },
+    { "SourceField": "countryCode", "TargetField": "countryCode", "DataType": "String", "IsRequired": false, "OrdinalPosition": 2 },
+    { "SourceField": "phone", "TargetField": "phone", "DataType": "String", "IsRequired": false, "OrdinalPosition": 3 },
+    { "SourceField": "vatRegistrationNumber", "TargetField": "vatRegistrationNumber", "DataType": "String", "IsRequired": false, "OrdinalPosition": 4 },
+    { "SourceField": "vatRegistrationName", "TargetField": "vatRegistrationName", "DataType": "String", "IsRequired": false, "OrdinalPosition": 5 },
+    { "SourceField": "street", "TargetField": "street", "DataType": "String", "IsRequired": false, "OrdinalPosition": 6 },
+    { "SourceField": "additionalStreet", "TargetField": "additionalStreet", "DataType": "String", "IsRequired": false, "OrdinalPosition": 7 },
+    { "SourceField": "buildingNumber", "TargetField": "buildingNumber", "DataType": "String", "IsRequired": false, "OrdinalPosition": 8 },
+    { "SourceField": "district", "TargetField": "district", "DataType": "String", "IsRequired": false, "OrdinalPosition": 9 },
+    { "SourceField": "city", "TargetField": "city", "DataType": "String", "IsRequired": false, "OrdinalPosition": 10 },
+    { "SourceField": "postalCode", "TargetField": "postalCode", "DataType": "String", "IsRequired": false, "OrdinalPosition": 11 },
+    { "SourceField": "region", "TargetField": "region", "DataType": "String", "IsRequired": false, "OrdinalPosition": 12 },
+    { "SourceField": "note", "TargetField": "note", "DataType": "String", "IsRequired": false, "OrdinalPosition": 13 }
+  ]
+}

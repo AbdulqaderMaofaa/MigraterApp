@@ -1,0 +1,13 @@
+{
+  "ProfileName": "مجموعات المنتجات → ProductCategories",
+  "LegacyTableName": "vw_Migrix_ProductGroups",
+  "ErpEntityName": "ProductCategory",
+  "TemplateId": "ProductCategories",
+  "Description": "توليد Excel اختياري — المنتجات تربط المجموعة عبر groupName",
+  "FieldMappings": [
+    { "SourceField": "code", "TargetField": "code", "DataType": "String", "IsRequired": true, "OrdinalPosition": 0 },
+    { "SourceField": "nameAr", "TargetField": "nameAr", "DataType": "String", "IsRequired": true, "OrdinalPosition": 1 },
+    { "SourceField": "parentCode", "TargetField": "parentCode", "DataType": "String", "IsRequired": false, "OrdinalPosition": 2 },
+    { "SourceField": "level", "TargetField": "level", "DataType": "Integer", "IsRequired": false, "OrdinalPosition": 3 }
+  ]
+}

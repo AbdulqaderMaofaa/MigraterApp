@@ -1,0 +1,15 @@
+{
+  "ProfileName": "الفروع (مرجع يدوي) → Branches",
+  "LegacyTableName": "vw_Migrix_Branches",
+  "ErpEntityName": "Branch",
+  "TemplateId": "",
+  "Description": "توليد Excel للفروع للإدخال اليدوي — لا قالب BulkDataType",
+  "FieldMappings": [
+    { "SourceField": "code", "TargetField": "code", "DataType": "String", "IsRequired": true, "OrdinalPosition": 0 },
+    { "SourceField": "nameAr", "TargetField": "nameAr", "DataType": "String", "IsRequired": true, "OrdinalPosition": 1 },
+    { "SourceField": "nameEn", "TargetField": "nameEn", "DataType": "String", "IsRequired": false, "OrdinalPosition": 2 },
+    { "SourceField": "phone", "TargetField": "phone", "DataType": "String", "IsRequired": false, "OrdinalPosition": 3 },
+    { "SourceField": "addressAr", "TargetField": "addressAr", "DataType": "String", "IsRequired": false, "OrdinalPosition": 4 },
+    { "SourceField": "taxNumber", "TargetField": "taxNumber", "DataType": "String", "IsRequired": false, "OrdinalPosition": 5 }
+  ]
+}

@@ -9,15 +9,5 @@ public partial class ExportOptionsView : UserControl
     {
         InitializeComponent();
         DataContext = viewModel;
-
-        PasswordBox.PasswordChanged += (_, _) =>
-            viewModel.ErpPassword = PasswordBox.Password;
-
-        Loaded += async (_, _) =>
-        {
-            if (!string.IsNullOrEmpty(viewModel.ErpPassword))
-                PasswordBox.Password = viewModel.ErpPassword;
-            await viewModel.CheckApiHealthAsync();
-        };
     }
 }

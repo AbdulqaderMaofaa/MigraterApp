@@ -1,0 +1,14 @@
+nameAr
+nameEn
+countryCode
+phone
+vatRegistrationNumber
+vatRegistrationName
+street
+additionalStreet
+buildingNumber
+district
+city
+postalCode
+region
+note

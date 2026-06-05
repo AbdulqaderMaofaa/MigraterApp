@@ -1,0 +1,14 @@
+{
+  "ProfileName": "تصنيفات الضريبة → TaxCategories",
+  "LegacyTableName": "vw_Migrix_TaxCategories",
+  "ErpEntityName": "TaxCategory",
+  "TemplateId": "TaxCategories",
+  "Description": "توليد Excel اختياري — المنتجات تربط الضريبة عبر taxCategoryCode و taxCategoryName",
+  "FieldMappings": [
+    { "SourceField": "code", "TargetField": "code", "DataType": "String", "IsRequired": true, "OrdinalPosition": 0 },
+    { "SourceField": "nameAr", "TargetField": "nameAr", "DataType": "String", "IsRequired": true, "OrdinalPosition": 1 },
+    { "SourceField": "nameEn", "TargetField": "nameEn", "DataType": "String", "IsRequired": false, "OrdinalPosition": 2 },
+    { "SourceField": "rate", "TargetField": "rate", "DataType": "Decimal", "IsRequired": false, "OrdinalPosition": 3 },
+    { "SourceField": "isDefault", "TargetField": "isDefault", "DataType": "Boolean", "IsRequired": false, "OrdinalPosition": 4 }
+  ]
+}

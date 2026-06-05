@@ -1,0 +1,9 @@
+parentAccountNumber
+accountNumber
+nameAr
+nameEn
+accountNature
+level
+group
+classification
+isParent

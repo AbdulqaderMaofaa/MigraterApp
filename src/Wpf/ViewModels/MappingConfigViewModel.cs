@@ -120,7 +120,7 @@ public sealed class MappingConfigViewModel : ViewModelBase
         SaveProfileCommand = new AsyncRelayCommand(async _ => await SaveProfileAsync());
         AcceptSuggestionCommand = new RelayCommand(_ => AcceptSuggestion());
         IgnoreSuggestionCommand = new RelayCommand(_ => IgnoreSuggestion());
-        NextCommand = new AsyncRelayCommand(async _ => await GoToTemplateAsync());
+        NextCommand = new AsyncRelayCommand(async _ => await GoToExportAsync());
         BackCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.DataPreview));
 
         LoadSourceColumns();
@@ -412,9 +412,9 @@ public sealed class MappingConfigViewModel : ViewModelBase
         }
     }
 
-    private async Task GoToTemplateAsync()
+    private async Task GoToExportAsync()
     {
-        await _mainVm.SaveDraftAsync(AppWizardStep.Template);
-        _navigation.NavigateTo(AppPage.Template);
+        await _mainVm.SaveDraftAsync(AppWizardStep.Export);
+        _navigation.NavigateTo(AppPage.Export);
     }
 }

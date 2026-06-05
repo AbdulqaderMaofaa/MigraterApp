@@ -8,6 +8,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {
+        services.AddSingleton<IMigrationSourceRegistry, MigrationSourceRegistry>();
         services.AddScoped<IMigrationEngine, MigrationEngine>();
         services.AddScoped<IMappingConfigurationService, MappingConfigurationService>();
         services.AddScoped<IValidationService, ValidationService>();

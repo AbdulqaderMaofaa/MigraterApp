@@ -1,0 +1,12 @@
+{
+  "ProfileName": "وحدات القياس → Units",
+  "LegacyTableName": "vw_Migrix_Units",
+  "ErpEntityName": "Unit",
+  "TemplateId": "Units",
+  "Description": "توليد Excel اختياري — المنتجات تربط الوحدة عبر unitNameAr",
+  "FieldMappings": [
+    { "SourceField": "code", "TargetField": "code", "DataType": "String", "IsRequired": true, "OrdinalPosition": 0 },
+    { "SourceField": "nameAr", "TargetField": "nameAr", "DataType": "String", "IsRequired": true, "OrdinalPosition": 1 },
+    { "SourceField": "nameEn", "TargetField": "nameEn", "DataType": "String", "IsRequired": false, "OrdinalPosition": 2 }
+  ]
+}

@@ -9,7 +9,6 @@
     <UserControl.Resources>
         <conv:InverseBooleanConverter x:Key="InverseBool"/>
         <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
-        <conv:BoolToVisibilityConverter x:Key="InverseBoolToVis" Invert="True"/>
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <Border Style="{StaticResource PageCard}" Margin="16">
@@ -17,62 +16,22 @@
                 <TextBlock Text="{local:Localize EoTitle}" Style="{StaticResource H1}"/>
                 <TextBlock Text="{local:Localize EoSubtitle}" Style="{StaticResource Subtitle}"/>
 
-                <!-- Export Mode -->
-                <Border Style="{StaticResource SectionCard}">
+                <!-- Bulk source checklist -->
+                <Border Style="{StaticResource SectionCard}"
+                        Visibility="{Binding IsBulkMode, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="{local:Localize EoExportMode}" Margin="0,0,0,12"/>
-                        <RadioButton GroupName="ExportMode"
-                                     IsChecked="{Binding IsLocalExport, Mode=TwoWay}"
-                                     Content="{local:Localize EoLocalFile}"/>
-                        <RadioButton GroupName="ExportMode"
-                                     IsChecked="{Binding IsApiUpload, Mode=TwoWay}"
-                                     Content="{local:Localize EoApiUpload}"/>
-                        <RadioButton GroupName="ExportMode"
-                                     IsChecked="{Binding IsBoth, Mode=TwoWay}"
-                                     Content="{local:Localize EoBoth}"/>
-                    </StackPanel>
-                </Border>
-
-                <!-- Yusr API Connection -->
-                <Border Style="{StaticResource BorderedCard}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="{local:Localize EoApiConnection}" Margin="0,0,0,12"/>
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize EoApiUrl}"/>
-                        <TextBox Text="{Binding ApiUrl, UpdateSourceTrigger=PropertyChanged}"/>
-
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize EoApiUser}"/>
-                        <TextBox Text="{Binding ErpUser, UpdateSourceTrigger=PropertyChanged}"
-                                 IsEnabled="{Binding IsAuthenticated, Converter={StaticResource InverseBool}}"/>
-
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize EoApiPassword}"/>
-                        <PasswordBox x:Name="PasswordBox"
-                                     IsEnabled="{Binding IsAuthenticated, Converter={StaticResource InverseBool}}"/>
-
-                        <Grid Margin="0,8,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0"
-                                    Background="{Binding AuthStatusColor}" CornerRadius="6"
-                                    Padding="12,6" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding AuthStatusText}" FontSize="12" Foreground="White"/>
-                            </Border>
-                            <Button Grid.Column="2"
-                                    Content="{local:Localize EoSignIn}"
-                                    Command="{Binding SignInCommand}"
-                                    IsEnabled="{Binding IsSigningIn, Converter={StaticResource InverseBool}}"
-                                    Visibility="{Binding IsAuthenticated, Converter={StaticResource InverseBoolToVis}}"
-                                    Padding="16,6" MinWidth="0"
-                                    Margin="8,0,4,0"/>
-                            <Button Grid.Column="2"
-                                    Content="{local:Localize EoSignOut}"
-                                    Command="{Binding SignOutCommand}"
-                                    Style="{StaticResource DangerButton}"
-                                    Visibility="{Binding IsAuthenticated, Converter={StaticResource BoolToVis}}"
-                                    Padding="16,6" MinWidth="0"/>
-                        </Grid>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{local:Localize EoBulkSourcesTitle}" Margin="0,0,0,12"/>
+                        <ItemsControl ItemsSource="{Binding BulkSources}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                              Content="{Binding DisplayName}"
+                                              Margin="0,4"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{local:Localize EoOptionalFilesHint}"
+                                   Style="{StaticResource Subtitle}" Margin="0,8,0,0"/>
                     </StackPanel>
                 </Border>
 
@@ -93,6 +52,8 @@
                                     Width="40" Padding="0"
                                     Margin="8,0,0,12"/>
                         </Grid>
+                        <TextBlock Text="{local:Localize EoLocalExportHint}"
+                                   Style="{StaticResource Subtitle}" Margin="0,4,0,0"/>
                     </StackPanel>
                 </Border>
 

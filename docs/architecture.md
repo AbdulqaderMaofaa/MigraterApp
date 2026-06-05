@@ -47,35 +47,29 @@
 
 ```
 ┌─────────────┐    ① Extract     ┌──────────────┐    ② Transform    ┌────────────────┐
-│  Legacy DB  │ ───────────────▶ │  Raw Data    │ ────────────────▶ │  Mapped Data   │
-│  (Source)   │                  │  (DataTable) │                   │  (ERP Ready)   │
+│  NS20251    │ ───────────────▶ │  Raw rows    │ ────────────────▶ │  Mapped rows   │
+│ vw_Migrix_* │                  │  (View cols) │                   │  (Excel cols)  │
 └─────────────┘                  └──────────────┘                   └───────┬────────┘
-                                                                           │
-                                                           ③              │
-                                                    ┌───────▼────────┐    │
-                                                    │  Excel Template │◄───┘
-                                                    │  (from API)    │   ④
-                                                    └───────┬────────┘    │
-                                                            │ ⑤ Fill     │
-                                                    ┌───────▼────────┐    │
-                                                    │  Populated     │    │
-                                                    │  Excel File    │    │
-                                                    └───────┬────────┘    │
-                                                            │              │
-                                            ┌───────────────┼──────┐      │
-                                            │               │      │      │
-                                     ┌──────▼──────┐ ┌──────▼──────┐    │
-                                     │ Save Local  │ │ Upload API  │    │
-                                     │ (.xlsx)     │ │ (to ERP)    │    │
-                                     └─────────────┘ └─────────────┘    │
-                                                                        │
-                                                    ┌───────────────────┘
-                                                    │
-                                              ┌─────▼─────┐
-                                              │  Result /  │
-                                              │   Report   │
-                                              └───────────┘
+       ▲                                                                    │
+       │ MigrationSourceRegistry                                            │
+       │ (docs/mappings/*.json)                                             │
+       │                                                          ③ Validate │
+       │                                                    (source + target)│
+       │                                                                    │
+       │                                                    ┌───────▼────────┐
+       │                                                    │ ExcelExport    │
+       │                                                    │ Writer (Data)  │
+       │                                                    └───────┬────────┘
+       │                                                            │ ④ Save
+       │                                                    ┌───────▼────────┐
+       │                                                    │  Local .xlsx   │
+       │                                                    │  (Yusr import) │
+       │                                                    └────────────────┘
 ```
+
+**Bulk export:** `ExecuteBulkExportAsync` loops all registry sources (ordered 01→10), writes one file per view into `{OutputDirectory}/{timestamp}/`.
+
+**No API template download** in the export path — column headers come from mapping profiles (`TargetField` / `docs/guids`).
 
 ## 3. Migration Workflow
 

@@ -1,0 +1,15 @@
+{
+  "ProfileName": "المخزون الافتتاحي → OpeningInventory",
+  "LegacyTableName": "vw_Migrix_OpeningInventory",
+  "ErpEntityName": "OpeningInventory",
+  "TemplateId": "OpeningInventory",
+  "Description": "توليد Excel للمخزون الافتتاحي — راجع docs/guids/Opening_Inventory_Import_Instructions.md. storeName يطابق nameAr للمستودع.",
+  "FieldMappings": [
+    { "SourceField": "productCode", "TargetField": "productCode", "DataType": "String", "IsRequired": true, "OrdinalPosition": 0 },
+    { "SourceField": "barcode", "TargetField": "barcode", "DataType": "String", "IsRequired": false, "OrdinalPosition": 1 },
+    { "SourceField": "unitSize", "TargetField": "unitSize", "DataType": "Decimal", "IsRequired": false, "OrdinalPosition": 2 },
+    { "SourceField": "quantity", "TargetField": "quantity", "DataType": "Decimal", "IsRequired": false, "OrdinalPosition": 3 },
+    { "SourceField": "costAmount", "TargetField": "costAmount", "DataType": "Decimal", "IsRequired": false, "OrdinalPosition": 4 },
+    { "SourceField": "storeName", "TargetField": "storeName", "DataType": "String", "IsRequired": true, "OrdinalPosition": 5 }
+  ]
+}

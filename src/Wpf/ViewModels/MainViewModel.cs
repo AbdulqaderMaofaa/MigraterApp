@@ -19,6 +19,7 @@ public sealed class MainViewModel : ViewModelBase
 
     public Guid? CurrentJobId { get; set; }
     public MigrationResult? LastResult { get; set; }
+    public BulkMigrationResult? LastBulkResult { get; set; }
     public bool ShouldStartMigration { get; set; }
 
     private string _statusMessage = "";

@@ -36,7 +36,8 @@ public partial class DataSourceConfigView : UserControl
         {
             if (string.IsNullOrWhiteSpace(filter))
                 return true;
-            return o is string s && s.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0;
+            return o is MigrationViewItem item &&
+                   item.DisplayName.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0;
         };
         view.Refresh();
     }

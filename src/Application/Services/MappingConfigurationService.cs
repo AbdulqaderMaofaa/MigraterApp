@@ -23,6 +23,7 @@ public sealed class MappingConfigurationService : IMappingConfigurationService
                 "Migrix", "Profiles");
         Directory.CreateDirectory(_profilesPath);
         LoadProfilesFromDisk();
+        SeedBundledProfiles();
     }
 
     public Task<IReadOnlyList<MappingProfile>> GetProfilesAsync()
@@ -192,5 +193,29 @@ public sealed class MappingConfigurationService : IMappingConfigurationService
             }
         }
         _logger.LogInfo($"Loaded {_profiles.Count} mapping profiles from disk.");
+    }
+
+    private void SeedBundledProfiles()
+    {
+        var seeds = BundledMappingSeedLoader.LoadSeedConfigurations(_logger);
+        if (seeds.Count == 0) return;
+
+        var existingNames = _profiles.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var seeded = 0;
+
+        foreach (var config in seeds)
+        {
+            if (existingNames.Contains(config.ProfileName))
+                continue;
+
+            var profile = BundledMappingSeedLoader.CreateProfile(config);
+            _profiles.Add(profile);
+            SaveProfileToDisk(profile);
+            existingNames.Add(config.ProfileName);
+            seeded++;
+        }
+
+        if (seeded > 0)
+            _logger.LogInfo($"Seeded {seeded} bundled mapping profile(s).");
     }
 }

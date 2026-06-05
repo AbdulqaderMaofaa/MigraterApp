@@ -63,36 +63,92 @@ public sealed class LegacyDataExtractor(
         return result;
     }
 
+    public async Task<IReadOnlyList<string>> GetMigrationViewsAsync(
+        ConnectionConfig config, IReadOnlyList<string>? allowedViews = null,
+        CancellationToken ct = default)
+    {
+        var sql = config.Provider == DatabaseProvider.PostgreSql
+            ? """
+              SELECT table_name AS ViewName
+              FROM information_schema.views
+              WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
+                AND table_name LIKE 'vw_Migrix_%'
+              ORDER BY table_name
+              """
+            : """
+              SELECT TABLE_NAME AS ViewName
+              FROM INFORMATION_SCHEMA.VIEWS
+              WHERE TABLE_SCHEMA = 'dbo'
+                AND TABLE_NAME LIKE 'vw_Migrix_%'
+              ORDER BY TABLE_NAME
+              """;
+
+        using var connection = dbFactory.CreateConnection(config);
+        connection.Open();
+
+        var views = (await connection.QueryAsync<string>(sql)).ToList();
+
+        if (allowedViews is { Count: > 0 })
+        {
+            var allowed = allowedViews.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            views = [.. views.Where(v => allowed.Contains(v))];
+        }
+
+        return views;
+    }
+
     public async Task<IReadOnlyList<Dictionary<string, object>>> ExtractDataAsync(
         ConnectionConfig config, string tableName, int? maxRecords = null,
-        int offset = 0, IProgress<int>? recordProgress = null,
+        int offset = 0, string? orderByClause = null,
+        IProgress<int>? recordProgress = null,
         CancellationToken ct = default)
     {
         using var connection = dbFactory.CreateConnection(config);
         connection.Open();
 
         var fullTableName = SqlIdentifierHelper.GetQualifiedTableName(tableName, config.Provider);
+        var orderBy = BuildOrderByClause(orderByClause, config.Provider);
         string sql;
+
         if (config.Provider == DatabaseProvider.PostgreSql)
         {
-            sql = $"SELECT * FROM {fullTableName}";
+            sql = $"SELECT * FROM {fullTableName}{orderBy}";
             if (maxRecords.HasValue)
                 sql += $" LIMIT {maxRecords.Value}";
             if (offset > 0)
                 sql += $" OFFSET {offset}";
         }
+        else if (offset > 0)
+        {
+            var rowOrder = string.IsNullOrWhiteSpace(orderByClause)
+                ? "ORDER BY (SELECT NULL)"
+                : orderBy.TrimStart();
+            if (maxRecords.HasValue)
+            {
+                sql = $"""
+                    SELECT * FROM (
+                        SELECT *, ROW_NUMBER() OVER ({rowOrder}) AS __rn
+                        FROM {fullTableName}
+                    ) AS __sub
+                    WHERE __rn > {offset} AND __rn <= {offset + maxRecords.Value}
+                    """;
+            }
+            else
+            {
+                sql = $"""
+                    SELECT * FROM (
+                        SELECT *, ROW_NUMBER() OVER ({rowOrder}) AS __rn
+                        FROM {fullTableName}
+                    ) AS __sub
+                    WHERE __rn > {offset}
+                    """;
+            }
+        }
         else
         {
             sql = maxRecords.HasValue
-                ? $"SELECT TOP {maxRecords.Value} * FROM {fullTableName}"
-                : $"SELECT * FROM {fullTableName}";
-
-            if (offset > 0)
-            {
-                sql = maxRecords.HasValue
-                    ? $"SELECT * FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS __rn FROM {fullTableName}) AS __sub WHERE __rn > {offset} AND __rn <= {offset + maxRecords.Value}"
-                    : $"SELECT * FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS __rn FROM {fullTableName}) AS __sub WHERE __rn > {offset}";
-            }
+                ? $"SELECT TOP {maxRecords.Value} * FROM {fullTableName}{orderBy}"
+                : $"SELECT * FROM {fullTableName}{orderBy}";
         }
 
         var records = new List<Dictionary<string, object>>();
@@ -102,8 +158,12 @@ public sealed class LegacyDataExtractor(
 
         using var reader = await cmd.ExecuteReaderAsync(ct);
         var columns = new List<string>();
-        for (int i = 0; i < reader.FieldCount; i++)
-            columns.Add(reader.GetName(i));
+            for (int i = 0; i < reader.FieldCount; i++)
+            {
+                var name = reader.GetName(i);
+                if (!name.Equals("__rn", StringComparison.OrdinalIgnoreCase))
+                    columns.Add(name);
+            }
 
         int count = 0;
         while (await reader.ReadAsync(ct))
@@ -113,7 +173,7 @@ public sealed class LegacyDataExtractor(
             var record = new Dictionary<string, object>(columns.Count);
             for (int i = 0; i < columns.Count; i++)
             {
-                var value = reader.GetValue(i);
+                var value = reader.GetValue(reader.GetOrdinal(columns[i]));
                 record[columns[i]] = value == DBNull.Value ? null! : value;
             }
 
@@ -123,6 +183,16 @@ public sealed class LegacyDataExtractor(
         }
 
         return records;
+    }
+
+    private static string BuildOrderByClause(string? orderByClause, DatabaseProvider provider)
+    {
+        if (string.IsNullOrWhiteSpace(orderByClause))
+            return string.Empty;
+
+        var parts = orderByClause.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var quoted = parts.Select(p => SqlIdentifierHelper.QuoteIdentifier(p, provider));
+        return $" ORDER BY {string.Join(", ", quoted)}";
     }
 
     public async Task<long> GetRecordCountAsync(ConnectionConfig config, string tableName,

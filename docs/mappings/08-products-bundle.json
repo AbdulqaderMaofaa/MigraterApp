@@ -1,0 +1,28 @@
+{
+  "ProfileName": "المنتجات (دمج كامل) → Products",
+  "LegacyTableName": "vw_Migrix_Products",
+  "ErpEntityName": "Product",
+  "TemplateId": "Products",
+  "Description": "توليد Excel للمنتجات — راجع docs/guids/Products_Import_Instructions.md. Yusr يربط groupName و taxCategoryName و unitNameAr بالاسم (find-or-create).",
+  "FieldMappings": [
+    { "SourceField": "code", "TargetField": "code", "DataType": "String", "IsRequired": true, "OrdinalPosition": 0 },
+    { "SourceField": "nameAr", "TargetField": "nameAr", "DataType": "String", "IsRequired": true, "OrdinalPosition": 1 },
+    { "SourceField": "nameEn", "TargetField": "nameEn", "DataType": "String", "IsRequired": false, "OrdinalPosition": 2 },
+    { "SourceField": "descriptionAr", "TargetField": "descriptionAr", "DataType": "String", "IsRequired": false, "OrdinalPosition": 3 },
+    { "SourceField": "productType", "TargetField": "productType", "DataType": "String", "IsRequired": false, "OrdinalPosition": 4 },
+    { "SourceField": "taxCategoryCode", "TargetField": "taxCategoryCode", "DataType": "String", "IsRequired": false, "OrdinalPosition": 5 },
+    { "SourceField": "taxCategoryName", "TargetField": "taxCategoryName", "DataType": "String", "IsRequired": true, "OrdinalPosition": 6 },
+    { "SourceField": "taxRate", "TargetField": "taxRate", "DataType": "Decimal", "IsRequired": false, "OrdinalPosition": 7 },
+    { "SourceField": "groupName", "TargetField": "groupName", "DataType": "String", "IsRequired": true, "OrdinalPosition": 8 },
+    { "SourceField": "initialCost", "TargetField": "initialCost", "DataType": "Decimal", "IsRequired": false, "OrdinalPosition": 9 },
+    { "SourceField": "openingStock", "TargetField": "openingStock", "DataType": "Decimal", "IsRequired": false, "OrdinalPosition": 10 },
+    { "SourceField": "discountRate", "TargetField": "discountRate", "DataType": "Decimal", "IsRequired": false, "OrdinalPosition": 11 },
+    { "SourceField": "isActiveForSales", "TargetField": "isActiveForSales", "DataType": "Boolean", "IsRequired": false, "OrdinalPosition": 12 },
+    { "SourceField": "unitNameAr", "TargetField": "unitNameAr", "DataType": "String", "IsRequired": true, "OrdinalPosition": 13 },
+    { "SourceField": "unitNameEn", "TargetField": "unitNameEn", "DataType": "String", "IsRequired": false, "OrdinalPosition": 14 },
+    { "SourceField": "unitSize", "TargetField": "unitSize", "DataType": "Decimal", "IsRequired": false, "OrdinalPosition": 15 },
+    { "SourceField": "barcode", "TargetField": "barcode", "DataType": "String", "IsRequired": false, "OrdinalPosition": 16 },
+    { "SourceField": "withTax", "TargetField": "withTax", "DataType": "Boolean", "IsRequired": false, "OrdinalPosition": 17 },
+    { "SourceField": "salesPrice", "TargetField": "salesPrice", "DataType": "Decimal", "IsRequired": false, "OrdinalPosition": 18 }
+  ]
+}

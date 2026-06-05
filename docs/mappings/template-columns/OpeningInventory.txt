@@ -1,0 +1,6 @@
+productCode
+barcode
+unitSize
+quantity
+costAmount
+storeName

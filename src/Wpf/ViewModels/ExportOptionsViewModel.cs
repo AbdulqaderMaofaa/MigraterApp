@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
@@ -11,8 +12,7 @@ public sealed class ExportOptionsViewModel : ViewModelBase
     private readonly IDialogService _dialog;
     private readonly MainViewModel _mainVm;
     private readonly IAppSettingsService _settings;
-    private readonly IErpAuthService _erpAuth;
-    private readonly IApiUploadService _apiUpload;
+    private readonly IMigrationSourceRegistry _sourceRegistry;
 
     private ExportMode _selectedMode = ExportMode.LocalFile;
     public ExportMode SelectedMode
@@ -22,11 +22,7 @@ public sealed class ExportOptionsViewModel : ViewModelBase
         {
             if (!SetProperty(ref _selectedMode, value)) return;
             _isLocalExport = value == ExportMode.LocalFile;
-            _isApiUpload = value == ExportMode.ApiUpload;
-            _isBoth = value == ExportMode.Both;
             OnPropertyChanged(nameof(IsLocalExport));
-            OnPropertyChanged(nameof(IsApiUpload));
-            OnPropertyChanged(nameof(IsBoth));
         }
     }
 
@@ -41,26 +37,13 @@ public sealed class ExportOptionsViewModel : ViewModelBase
         }
     }
 
-    private bool _isApiUpload;
-    public bool IsApiUpload
-    {
-        get => _isApiUpload;
-        set
-        {
-            if (!SetProperty(ref _isApiUpload, value) || !value) return;
-            SelectedMode = ExportMode.ApiUpload;
-        }
-    }
+    public bool IsBulkMode => _mainVm.CurrentRequest.ExportScope == ExportScope.AllEntities;
 
-    private bool _isBoth;
-    public bool IsBoth
+    private bool _includeOptionalSources;
+    public bool IncludeOptionalSources
     {
-        get => _isBoth;
-        set
-        {
-            if (!SetProperty(ref _isBoth, value) || !value) return;
-            SelectedMode = ExportMode.Both;
-        }
+        get => _includeOptionalSources;
+        set => SetProperty(ref _includeOptionalSources, value);
     }
 
     private string _outputDirectory = string.Empty;
@@ -70,55 +53,9 @@ public sealed class ExportOptionsViewModel : ViewModelBase
         set => SetProperty(ref _outputDirectory, value);
     }
 
-    private string _apiUrl = "https://stg.api.getyusr.com";
-    public string ApiUrl
-    {
-        get => _apiUrl;
-        set => SetProperty(ref _apiUrl, value);
-    }
-
-    private string _erpUser = string.Empty;
-    public string ErpUser
-    {
-        get => _erpUser;
-        set => SetProperty(ref _erpUser, value);
-    }
-
-    private string _erpPassword = string.Empty;
-    public string ErpPassword
-    {
-        get => _erpPassword;
-        set => SetProperty(ref _erpPassword, value);
-    }
-
-    private bool _isAuthenticated;
-    public bool IsAuthenticated
-    {
-        get => _isAuthenticated;
-        set
-        {
-            SetProperty(ref _isAuthenticated, value);
-            OnPropertyChanged(nameof(AuthStatusText));
-            OnPropertyChanged(nameof(AuthStatusColor));
-        }
-    }
-
-    private bool _isSigningIn;
-    public bool IsSigningIn
-    {
-        get => _isSigningIn;
-        set => SetProperty(ref _isSigningIn, value);
-    }
-
-    public string AuthStatusText => IsAuthenticated
-        ? LocalizationService.Instance["EoApiConnected"]
-        : LocalizationService.Instance["EoApiNotConnected"];
-
-    public string AuthStatusColor => IsAuthenticated ? "#388E3C" : "#F57C00";
+    public ObservableCollection<BulkSourceSelectionItem> BulkSources { get; } = [];
 
     public ICommand BrowseOutputCommand { get; }
-    public ICommand SignInCommand { get; }
-    public ICommand SignOutCommand { get; }
     public ICommand StartMigrationCommand { get; }
     public ICommand BackCommand { get; }
 
@@ -127,89 +64,46 @@ public sealed class ExportOptionsViewModel : ViewModelBase
         IDialogService dialog,
         MainViewModel mainVm,
         IAppSettingsService settings,
-        IErpAuthService erpAuth,
-        IApiUploadService apiUpload)
+        IMigrationSourceRegistry sourceRegistry)
     {
         _navigation = navigation;
         _dialog = dialog;
         _mainVm = mainVm;
         _settings = settings;
-        _erpAuth = erpAuth;
-        _apiUpload = apiUpload;
+        _sourceRegistry = sourceRegistry;
 
         BrowseOutputCommand = new RelayCommand(_ => BrowseOutput());
-        SignInCommand = new AsyncRelayCommand(async _ => await SignInAsync());
-        SignOutCommand = new AsyncRelayCommand(async _ => await SignOutAsync());
         StartMigrationCommand = new AsyncRelayCommand(async _ => await StartMigrationAsync());
-        BackCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.Template));
+        BackCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.DataSource));
 
         RestoreSettings();
+        LoadBulkSources();
+    }
+
+    private void LoadBulkSources()
+    {
+        BulkSources.Clear();
+        foreach (var source in _sourceRegistry.GetAllSources().OrderBy(s => s.ExportOrder))
+        {
+            BulkSources.Add(new BulkSourceSelectionItem
+            {
+                SourceId = source.SourceId,
+                ProfileName = source.ProfileName,
+                ViewName = source.ViewName,
+                IsOptional = source.IsOptional,
+                IsSelected = !source.IsOptional
+            });
+        }
     }
 
     private void RestoreSettings()
     {
         var s = _settings.Current;
-        if (s.LastExportMode.HasValue)
-            _selectedMode = s.LastExportMode.Value;
+        _selectedMode = ExportMode.LocalFile;
+        OnPropertyChanged(nameof(IsLocalExport));
+
         if (!string.IsNullOrWhiteSpace(s.LastOutputDirectory))
             _outputDirectory = s.LastOutputDirectory;
-
-        _apiUrl = !string.IsNullOrWhiteSpace(s.ErpApiBaseUrl)
-            ? s.ErpApiBaseUrl
-            : "https://stg.api.getyusr.com";
-
-        _erpUser = s.ErpUserIdentifier ?? "";
-
-        _erpPassword = s.ErpPasswordEncrypted ?? "";
-
-        IsAuthenticated = _erpAuth.IsAuthenticated;
-    }
-
-    private async Task SignInAsync()
-    {
-        if (string.IsNullOrWhiteSpace(ErpUser))
-        {
-            _dialog.ShowWarning(LocalizationService.Instance["EoEmailRequired"]);
-            return;
-        }
-        if (string.IsNullOrWhiteSpace(ErpPassword))
-        {
-            _dialog.ShowWarning(LocalizationService.Instance["EoPasswordRequired"]);
-            return;
-        }
-
-        IsSigningIn = true;
-        StatusMessage = LocalizationService.Instance["EoSigningIn"];
-
-        try
-        {
-            await _erpAuth.SignInAsync(ErpUser, ErpPassword);
-            IsAuthenticated = true;
-            StatusMessage = LocalizationService.Instance["EoSignInSuccess"];
-
-            var s = _settings.Current;
-            s.ErpUserIdentifier = ErpUser;
-            s.ErpPasswordEncrypted = ErpPassword;
-            s.ErpApiBaseUrl = ApiUrl;
-            _ = _settings.SaveAsync();
-        }
-        catch (Exception ex)
-        {
-            IsAuthenticated = false;
-            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrEoSignInFailed"], ex.Message));
-            StatusMessage = LocalizationService.Instance["EoSignInFailedStatus"];
-        }
-        finally
-        {
-            IsSigningIn = false;
-        }
-    }
-
-    private async Task SignOutAsync()
-    {
-        await _erpAuth.SignOutAsync();
-        IsAuthenticated = false;
-        StatusMessage = LocalizationService.Instance["EoSignedOut"];
     }
 
     private void BrowseOutput()
@@ -219,53 +113,55 @@ public sealed class ExportOptionsViewModel : ViewModelBase
             OutputDirectory = System.IO.Path.GetDirectoryName(path) ?? string.Empty;
     }
 
-    public async Task CheckApiHealthAsync()
-    {
-        if (!IsApiUpload && !IsBoth) return;
-
-        try
-        {
-            var health = await _apiUpload.CheckApiHealthAsync();
-            StatusMessage = health.IsAvailable
-                ? LocalizationService.Instance["ApiHealthOk"]
-                : LocalizationService.Instance["ApiHealthFailed"];
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"{LocalizationService.Instance["ApiHealthFailed"]}: {ex.Message}";
-        }
-    }
-
     private async Task StartMigrationAsync()
     {
-        if ((IsLocalExport || IsBoth) && string.IsNullOrWhiteSpace(OutputDirectory))
+        if (string.IsNullOrWhiteSpace(OutputDirectory))
         {
             _dialog.ShowWarning(LocalizationService.Instance["OutputDirectoryRequired"]);
             return;
         }
 
-        if ((IsApiUpload || IsBoth) && !IsAuthenticated)
+        var request = _mainVm.CurrentRequest;
+        request.ExportMode = ExportMode.LocalFile;
+        request.OutputDirectory = OutputDirectory;
+        request.IncludeOptionalSources = IncludeOptionalSources;
+
+        if (request.ExportScope == ExportScope.AllEntities)
         {
-            _dialog.ShowWarning(LocalizationService.Instance["WarnEoSignInBeforeUpload"]);
-            return;
+            request.BulkSourceIds = BulkSources
+                .Where(s => s.IsSelected)
+                .Select(s => s.SourceId)
+                .ToList();
         }
 
-        var request = _mainVm.CurrentRequest;
-        request.ExportMode = SelectedMode;
-        request.OutputDirectory = OutputDirectory;
-        request.ApiBaseUrl = ApiUrl;
-
         var s = _settings.Current;
-        s.LastExportMode = SelectedMode;
+        s.LastExportMode = ExportMode.LocalFile;
         s.LastOutputDirectory = OutputDirectory;
-        s.ErpApiBaseUrl = ApiUrl;
-        s.ErpUserIdentifier = ErpUser;
-        s.ErpPasswordEncrypted = ErpPassword;
         _ = _settings.SaveAsync();
 
         _mainVm.LastResult = null;
+        _mainVm.LastBulkResult = null;
         _mainVm.ShouldStartMigration = true;
         await _mainVm.SaveDraftAsync(AppWizardStep.Progress);
         _navigation.NavigateTo(AppPage.Progress);
     }
+}
+
+public sealed class BulkSourceSelectionItem : ViewModelBase
+{
+    public string SourceId { get; init; } = string.Empty;
+    public string ProfileName { get; init; } = string.Empty;
+    public string ViewName { get; init; } = string.Empty;
+    public bool IsOptional { get; init; }
+
+    private bool _isSelected = true;
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value);
+    }
+
+    public string DisplayName => IsOptional
+        ? $"{ProfileName} ({ViewName}){LocalizationService.Instance["BulkSourceOptionalSuffix"]}"
+        : $"{ProfileName} ({ViewName})";
 }

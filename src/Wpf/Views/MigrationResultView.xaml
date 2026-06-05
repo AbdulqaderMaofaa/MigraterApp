@@ -8,14 +8,15 @@
              mc:Ignorable="d">
     <UserControl.Resources>
         <conv:StatusToColorConverter x:Key="StatusColorConverter"/>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        <conv:BoolToVisibilityConverter x:Key="InverseBoolToVis" Invert="True"/>
     </UserControl.Resources>
-    <Grid>
-        <Border Style="{StaticResource PageCard}" MaxWidth="560">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Border Style="{StaticResource PageCard}" MaxWidth="720" Margin="16">
             <StackPanel>
                 <TextBlock Text="{local:Localize MrTitle}" Style="{StaticResource H1}"
                            HorizontalAlignment="Center" Margin="0,0,0,24"/>
 
-                <!-- Status Banner -->
                 <Border CornerRadius="12" Padding="20"
                         Background="{Binding Result.Status, Converter={StaticResource StatusColorConverter}}"
                         Margin="0,0,0,24">
@@ -25,14 +26,31 @@
                                HorizontalAlignment="Center"/>
                 </Border>
 
-                <!-- Summary -->
                 <TextBlock Text="{Binding SummaryText}"
                            Style="{StaticResource BodyText}"
                            HorizontalAlignment="Center"
+                           TextWrapping="Wrap"
                            Margin="0,0,0,24"/>
 
-                <!-- Stats Grid -->
-                <Border Background="#F5F5F5" CornerRadius="12" Padding="24">
+                <Border Background="#F5F5F5" CornerRadius="12" Padding="24"
+                        Visibility="{Binding IsBulkResult, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
+                    <DataGrid ItemsSource="{Binding BulkItems}"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True"
+                              HeadersVisibility="Column"
+                              CanUserAddRows="False">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{local:Localize MrColProfile}" Binding="{Binding ProfileName}" Width="*"/>
+                            <DataGridTextColumn Header="{local:Localize MrColView}" Binding="{Binding ViewName}" Width="*"/>
+                            <DataGridTextColumn Header="{local:Localize MrColRecords}" Binding="{Binding RecordCount}" Width="70"/>
+                            <DataGridTextColumn Header="{local:Localize MrColStatus}" Binding="{Binding Status}" Width="90"/>
+                            <DataGridTextColumn Header="{local:Localize MrColFile}" Binding="{Binding FilePath}" Width="2*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Border>
+
+                <Border Background="#F5F5F5" CornerRadius="12" Padding="24" Margin="0,0,0,0"
+                        Visibility="{Binding IsBulkResult, Converter={StaticResource InverseBoolToVis}}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -71,7 +89,6 @@
                     </Grid>
                 </Border>
 
-                <!-- Actions -->
                 <Grid Margin="0,24,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -85,15 +102,16 @@
                             Command="{Binding OpenFileCommand}"
                             Padding="16,6" MinWidth="0" Margin="0,0,8,0"/>
                     <Button Grid.Column="2"
-                            Content="{local:Localize MrStartNew}"
-                            Command="{Binding StartNewCommand}"
+                            Content="{local:Localize SsOpenFolder}"
+                            Style="{StaticResource SecondaryButton}"
+                            Command="{Binding OpenFolderCommand}"
                             Padding="16,6" MinWidth="0" Margin="0,0,8,0"/>
                     <Button Grid.Column="3"
-                            Content="{local:Localize MrClose}"
-                            Command="{Binding CloseCommand}"
+                            Content="{local:Localize MrStartNew}"
+                            Command="{Binding StartNewCommand}"
                             Padding="16,6" MinWidth="0"/>
                 </Grid>
             </StackPanel>
         </Border>
-    </Grid>
+    </ScrollViewer>
 </UserControl>
