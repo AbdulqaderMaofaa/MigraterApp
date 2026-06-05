@@ -3,18 +3,13 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Migrix.Application.Interfaces;
+using Migrix.Shared.Json;
 
 namespace Migrix.Infrastructure.Storage;
 
 public sealed class StorageService : IStorageService
 {
     private string _basePath;
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
-
     private const string ConfigFileName = "storage_config.json";
     private const string DefaultLocationMarker = ".default";
 
@@ -43,7 +38,7 @@ public sealed class StorageService : IStorageService
             try
             {
                 var json = await File.ReadAllTextAsync(configPath);
-                var config = JsonSerializer.Deserialize<StorageConfig>(json, JsonOptions);
+                var config = JsonSerializer.Deserialize<StorageConfig>(json, MigrixJsonOptions.Default);
                 if (config != null && !string.IsNullOrWhiteSpace(config.CustomPath)
                     && Directory.Exists(config.CustomPath))
                 {
@@ -110,7 +105,7 @@ public sealed class StorageService : IStorageService
         EnsureDirectoriesExist();
 
         var config = new StorageConfig { CustomPath = newFullPath };
-        var configJson = JsonSerializer.Serialize(config, JsonOptions);
+        var configJson = JsonSerializer.Serialize(config, MigrixJsonOptions.Default);
         await File.WriteAllTextAsync(GetConfigPath(), configJson);
 
         await CalculateSizeAsync();
@@ -203,6 +198,7 @@ public sealed class StorageService : IStorageService
         {
             Directory.CreateDirectory(tempDir);
             ZipFile.ExtractToDirectory(backupPath, tempDir);
+            ValidateExtractedPaths(tempDir);
 
             var dirs = new[] { "Profiles", "History", "Connections", "Settings", "Templates" };
             foreach (var dir in dirs)
@@ -279,9 +275,9 @@ public sealed class StorageService : IStorageService
             var encrypted = ProtectedData.Protect(data, null, DataProtectionScope.CurrentUser);
             return Convert.ToBase64String(encrypted);
         }
-        catch
+        catch (Exception ex)
         {
-            return plainText;
+            throw new InvalidOperationException("Failed to encrypt sensitive data.", ex);
         }
     }
 
@@ -295,9 +291,20 @@ public sealed class StorageService : IStorageService
             var decrypted = ProtectedData.Unprotect(data, null, DataProtectionScope.CurrentUser);
             return Encoding.UTF8.GetString(decrypted);
         }
-        catch
+        catch (Exception ex)
         {
-            return cipherText;
+            throw new InvalidOperationException("Failed to decrypt sensitive data.", ex);
+        }
+    }
+
+    private static void ValidateExtractedPaths(string destinationDirectory)
+    {
+        var fullDestination = Path.GetFullPath(destinationDirectory);
+        foreach (var file in Directory.EnumerateFiles(destinationDirectory, "*", SearchOption.AllDirectories))
+        {
+            var fullPath = Path.GetFullPath(file);
+            if (!fullPath.StartsWith(fullDestination, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Backup archive contains unsafe file paths.");
         }
     }
 

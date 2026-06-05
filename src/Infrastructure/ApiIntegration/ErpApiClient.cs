@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Migrix.Application.Interfaces;
+using Migrix.Shared.Json;
 
 namespace Migrix.Infrastructure.ApiIntegration;
 
@@ -8,24 +9,19 @@ public sealed class ErpApiClient : IErpApiClient
 {
     private readonly HttpClient _httpClient;
     private readonly IErpAuthService _auth;
-    private readonly IMigrationLogger _logger;
-    private readonly JsonSerializerOptions _jsonOptions;
+    private readonly IErpApiConfiguration _apiConfig;
 
     public ErpApiClient(IHttpClientFactory httpClientFactory, IErpAuthService auth,
-        IMigrationLogger logger)
+        IErpApiConfiguration apiConfig)
     {
         _httpClient = httpClientFactory.CreateClient("ErpApi");
         _auth = auth;
-        _logger = logger;
-        _jsonOptions = new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true,
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-        };
+        _apiConfig = apiConfig;
     }
 
     private void ApplyAuth()
     {
+        _httpClient.DefaultRequestHeaders.Authorization = null;
         if (_auth.IsAuthenticated && _auth.AccessToken != null)
             _httpClient.DefaultRequestHeaders.Authorization =
                 new AuthenticationHeaderValue("Bearer", _auth.AccessToken);
@@ -43,15 +39,15 @@ public sealed class ErpApiClient : IErpApiClient
         EnsureAuthenticated();
         ApplyAuth();
 
-        var json = JsonSerializer.Serialize(body, _jsonOptions);
+        var json = JsonSerializer.Serialize(body, MigrixJsonOptions.Compact);
         using var content = new StringContent(json,
             System.Text.Encoding.UTF8, "application/json");
 
-        var response = await _httpClient.PostAsync(endpoint, content, ct);
+        using var response = await _httpClient.PostAsync(_apiConfig.ResolveUri(endpoint), content, ct);
         response.EnsureSuccessStatusCode();
 
         var responseJson = await response.Content.ReadAsStringAsync(ct);
-        return JsonSerializer.Deserialize<T>(responseJson, _jsonOptions)!;
+        return JsonSerializer.Deserialize<T>(responseJson, MigrixJsonOptions.Compact)!;
     }
 
     public async Task<byte[]> PostAndDownloadAsync(string endpoint, object body,
@@ -60,11 +56,11 @@ public sealed class ErpApiClient : IErpApiClient
         EnsureAuthenticated();
         ApplyAuth();
 
-        var json = JsonSerializer.Serialize(body, _jsonOptions);
+        var json = JsonSerializer.Serialize(body, MigrixJsonOptions.Compact);
         using var content = new StringContent(json,
             System.Text.Encoding.UTF8, "application/json");
 
-        var response = await _httpClient.PostAsync(endpoint, content, ct);
+        using var response = await _httpClient.PostAsync(_apiConfig.ResolveUri(endpoint), content, ct);
         response.EnsureSuccessStatusCode();
 
         return await response.Content.ReadAsByteArrayAsync(ct);
@@ -96,7 +92,7 @@ public sealed class ErpApiClient : IErpApiClient
             { fileContent, "file", fileName }
         };
 
-        var response = await _httpClient.PostAsync(endpoint, form, ct);
+        using var response = await _httpClient.PostAsync(_apiConfig.ResolveUri(endpoint), form, ct);
         return response.IsSuccessStatusCode;
     }
 
@@ -105,10 +101,10 @@ public sealed class ErpApiClient : IErpApiClient
         EnsureAuthenticated();
         ApplyAuth();
 
-        var response = await _httpClient.GetAsync(endpoint, ct);
+        using var response = await _httpClient.GetAsync(_apiConfig.ResolveUri(endpoint), ct);
         response.EnsureSuccessStatusCode();
 
         var json = await response.Content.ReadAsStringAsync(ct);
-        return JsonSerializer.Deserialize<T>(json, _jsonOptions)!;
+        return JsonSerializer.Deserialize<T>(json, MigrixJsonOptions.Compact)!;
     }
 }

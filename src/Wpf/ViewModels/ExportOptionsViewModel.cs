@@ -1,18 +1,18 @@
 using System.Windows.Input;
+using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
 using Migrix.Domain.Enums;
 using Migrix.Wpf.Services;
-using Migrix.Wpf.Views;
-
 namespace Migrix.Wpf.ViewModels;
 
 public sealed class ExportOptionsViewModel : ViewModelBase
 {
-    private readonly NavigationService _navigation;
-    private readonly DialogService _dialog;
+    private readonly INavigationService _navigation;
+    private readonly IDialogService _dialog;
     private readonly MainViewModel _mainVm;
     private readonly IAppSettingsService _settings;
     private readonly IErpAuthService _erpAuth;
+    private readonly IApiUploadService _apiUpload;
 
     private ExportMode _selectedMode = ExportMode.LocalFile;
     public ExportMode SelectedMode
@@ -123,23 +123,25 @@ public sealed class ExportOptionsViewModel : ViewModelBase
     public ICommand BackCommand { get; }
 
     public ExportOptionsViewModel(
-        NavigationService navigation,
-        DialogService dialog,
+        INavigationService navigation,
+        IDialogService dialog,
         MainViewModel mainVm,
         IAppSettingsService settings,
-        IErpAuthService erpAuth)
+        IErpAuthService erpAuth,
+        IApiUploadService apiUpload)
     {
         _navigation = navigation;
         _dialog = dialog;
         _mainVm = mainVm;
         _settings = settings;
         _erpAuth = erpAuth;
+        _apiUpload = apiUpload;
 
         BrowseOutputCommand = new RelayCommand(_ => BrowseOutput());
         SignInCommand = new AsyncRelayCommand(async _ => await SignInAsync());
         SignOutCommand = new AsyncRelayCommand(async _ => await SignOutAsync());
-        StartMigrationCommand = new RelayCommand(_ => StartMigration());
-        BackCommand = new RelayCommand(_ => _navigation.NavigateTo<TemplateSelectionView>());
+        StartMigrationCommand = new AsyncRelayCommand(async _ => await StartMigrationAsync());
+        BackCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.Template));
 
         RestoreSettings();
     }
@@ -217,8 +219,31 @@ public sealed class ExportOptionsViewModel : ViewModelBase
             OutputDirectory = System.IO.Path.GetDirectoryName(path) ?? string.Empty;
     }
 
-    private void StartMigration()
+    public async Task CheckApiHealthAsync()
     {
+        if (!IsApiUpload && !IsBoth) return;
+
+        try
+        {
+            var health = await _apiUpload.CheckApiHealthAsync();
+            StatusMessage = health.IsAvailable
+                ? LocalizationService.Instance["ApiHealthOk"]
+                : LocalizationService.Instance["ApiHealthFailed"];
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"{LocalizationService.Instance["ApiHealthFailed"]}: {ex.Message}";
+        }
+    }
+
+    private async Task StartMigrationAsync()
+    {
+        if ((IsLocalExport || IsBoth) && string.IsNullOrWhiteSpace(OutputDirectory))
+        {
+            _dialog.ShowWarning(LocalizationService.Instance["OutputDirectoryRequired"]);
+            return;
+        }
+
         if ((IsApiUpload || IsBoth) && !IsAuthenticated)
         {
             _dialog.ShowWarning("يرجى تسجيل الدخول إلى Yusr أولاً قبل رفع البيانات.");
@@ -238,6 +263,9 @@ public sealed class ExportOptionsViewModel : ViewModelBase
         s.ErpPasswordEncrypted = ErpPassword;
         _ = _settings.SaveAsync();
 
-        _navigation.NavigateTo<MigrationProgressView>();
+        _mainVm.LastResult = null;
+        _mainVm.ShouldStartMigration = true;
+        await _mainVm.SaveDraftAsync(AppWizardStep.Progress);
+        _navigation.NavigateTo(AppPage.Progress);
     }
 }

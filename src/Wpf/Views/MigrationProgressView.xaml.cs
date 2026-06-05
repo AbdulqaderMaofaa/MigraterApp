@@ -9,6 +9,10 @@ public partial class MigrationProgressView : UserControl
     {
         InitializeComponent();
         DataContext = viewModel;
-        Loaded += (_, _) => viewModel.StartCommand.Execute(null);
+        Loaded += (_, _) =>
+        {
+            if (viewModel.ShouldAutoStart())
+                viewModel.StartCommand.Execute(null);
+        };
     }
 }

@@ -3,15 +3,13 @@ using System.Windows.Input;
 using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
 using Migrix.Wpf.Services;
-using Migrix.Wpf.Views;
-
 namespace Migrix.Wpf.ViewModels;
 
 public sealed class ImportHistoryViewModel : ViewModelBase
 {
     private readonly IAssistantService _assistant;
-    private readonly NavigationService _navigation;
-    private readonly DialogService _dialog;
+    private readonly INavigationService _navigation;
+    private readonly IDialogService _dialog;
 
     public ObservableCollection<ImportHistoryDto> HistoryRecords { get; } = [];
 
@@ -29,8 +27,8 @@ public sealed class ImportHistoryViewModel : ViewModelBase
 
     public ImportHistoryViewModel(
         IAssistantService assistant,
-        NavigationService navigation,
-        DialogService dialog)
+        INavigationService navigation,
+        IDialogService dialog)
     {
         _assistant = assistant;
         _navigation = navigation;
@@ -39,7 +37,7 @@ public sealed class ImportHistoryViewModel : ViewModelBase
         RefreshCommand = new AsyncRelayCommand(async _ => await LoadHistoryAsync());
         DeleteCommand = new AsyncRelayCommand(async _ => await DeleteAsync(), _ => SelectedRecord != null);
         ClearAllCommand = new AsyncRelayCommand(async _ => await ClearAllAsync());
-        BackCommand = new RelayCommand(_ => _navigation.NavigateTo<WelcomeView>());
+        BackCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.Welcome));
     }
 
     public async Task LoadHistoryAsync()

@@ -16,11 +16,16 @@ public sealed class MigrationEngine(
     IApiUploadService apiUpload,
     IMappingConfigurationService mappingConfig,
     IValidationService validator,
+    IErpApiConfiguration apiConfig,
+    IMigrationJobRepository jobRepository,
     IMigrationLogger logger) : IMigrationEngine
 {
+    private const int ExtractBatchSize = 1000;
+
     public async Task<MigrationResult> PreviewMigrationAsync(MigrationRequest request,
         CancellationToken ct = default)
     {
+        ApplyApiBaseUrl(request);
         logger.LogInfo($"Preview migration started for table: {request.LegacyTableName}");
 
         try
@@ -32,6 +37,24 @@ public sealed class MigrationEngine(
                 ct: ct);
 
             var profile = await LoadMappingProfileAsync(request, data);
+            var fieldMappings = ToFieldMappings(profile);
+
+            var validationResults = validator.ValidateDataset(data, fieldMappings);
+            var totalErrors = validationResults.Sum(r => r.ErrorCount);
+            if (totalErrors > 0)
+            {
+                return new MigrationResult
+                {
+                    JobId = Guid.NewGuid(),
+                    JobName = request.JobName,
+                    Status = MigrationStatus.Failed,
+                    ErrorMessage = $"Preview validation failed with {totalErrors} error(s).",
+                    TotalRecords = data.Count,
+                    FailedRecords = totalErrors,
+                    StartedAt = DateTime.UtcNow,
+                    CompletedAt = DateTime.UtcNow
+                };
+            }
 
             var transformed = transformer.Transform(data, profile);
 
@@ -64,7 +87,13 @@ public sealed class MigrationEngine(
     public async Task<MigrationResult> ExecuteMigrationAsync(MigrationRequest request,
         IProgress<ProgressInfo>? progress = null, CancellationToken ct = default)
     {
+        ApplyApiBaseUrl(request);
         var startedAt = DateTime.UtcNow;
+        var jobState = MigrationJobMapper.FromRequest(request, AppWizardStep.Progress);
+        jobState.Status = MigrationStatus.Extracting;
+        jobState.StartedAt = startedAt;
+        await jobRepository.SaveAsync(jobState);
+
         logger.LogInfo($"Migration '{request.JobName}' started.");
 
         try
@@ -82,86 +111,102 @@ public sealed class MigrationEngine(
                 ? Math.Min(recordCount, request.MaxRecords.Value)
                 : recordCount;
 
-            logger.LogInfo($"Extracting {totalRecords} records from {request.LegacyTableName}");
+            logger.LogInfo($"Extracting {totalRecords} records from {request.LegacyTableName} in batches of {ExtractBatchSize}");
 
-            var extractProgress = new Progress<int>(current =>
+            MappingProfile? profile = null;
+            var fieldMappings = new List<FieldMappingDto>();
+            var transformedData = new List<Dictionary<string, object>>();
+            int failedCount = 0;
+            int totalErrors = 0;
+            int extracted = 0;
+
+            for (int offset = 0; offset < totalRecords; offset += ExtractBatchSize)
             {
+                ct.ThrowIfCancellationRequested();
+                var batchLimit = (int)Math.Min(ExtractBatchSize, totalRecords - offset);
+
                 progress?.Report(new ProgressInfo
                 {
                     Stage = "Extracting",
-                    Current = current,
+                    Current = extracted,
                     Total = (int)totalRecords,
-                    StatusMessage = $"Extracting record {current} of {totalRecords}...",
-                    Elapsed = DateTime.UtcNow - startedAt
+                    StatusMessage = $"Extracting batch at offset {offset}..."
                 });
-            });
 
-            var rawData = await extractor.ExtractDataAsync(
-                request.ConnectionConfig,
-                request.LegacyTableName,
-                maxRecords: request.MaxRecords,
-                recordProgress: extractProgress,
-                ct: ct);
+                var rawBatch = await extractor.ExtractDataAsync(
+                    request.ConnectionConfig,
+                    request.LegacyTableName,
+                    maxRecords: batchLimit,
+                    offset: offset,
+                    ct: ct);
 
-            logger.LogInfo($"Extracted {rawData.Count} records.");
+                if (rawBatch.Count == 0)
+                    break;
 
-            progress?.Report(new ProgressInfo
-            {
-                Stage = "Validating",
-                Current = 0,
-                Total = rawData.Count,
-                StatusMessage = "Validating extracted data..."
-            });
+                profile ??= await LoadMappingProfileAsync(request, rawBatch);
+                if (fieldMappings.Count == 0)
+                    fieldMappings = ToFieldMappings(profile);
 
-            progress?.Report(new ProgressInfo
-            {
-                Stage = "Transforming",
-                Current = 0,
-                Total = rawData.Count,
-                StatusMessage = "Loading mapping profile..."
-            });
-
-            var profile = await LoadMappingProfileAsync(request, rawData);
-
-            logger.LogInfo($"Mapping profile '{profile.Name}' loaded with {profile.MappingRules.Count} rules.");
-
-            int failedCount = 0;
-            var fieldMappings = profile.MappingRules.Select(r => new FieldMappingDto
-            {
-                SourceField = r.SourceField,
-                TargetField = r.TargetField,
-                DataType = r.DataType.ToString(),
-                DefaultValue = r.DefaultValue,
-                IsRequired = r.IsRequired,
-                OrdinalPosition = r.OrdinalPosition
-            }).ToList();
-
-            progress?.Report(new ProgressInfo
-            {
-                Stage = "Validating",
-                Current = 0,
-                Total = rawData.Count,
-                StatusMessage = "Validating data..."
-            });
-
-            var validationResults = validator.ValidateDataset(rawData, fieldMappings);
-            int totalErrors = validationResults.Sum(r => r.ErrorCount);
-            int totalWarnings = validationResults.Sum(r => r.WarningCount);
-            if (totalErrors > 0 || totalWarnings > 0)
-            {
-                logger.LogWarning($"Validation found {totalErrors} errors and {totalWarnings} warnings.");
-                foreach (var vr in validationResults)
+                progress?.Report(new ProgressInfo
                 {
-                    foreach (var err in vr.Errors)
+                    Stage = "Validating",
+                    Current = extracted,
+                    Total = (int)totalRecords,
+                    StatusMessage = "Validating extracted batch..."
+                });
+
+                var validationResults = validator.ValidateDataset(rawBatch, fieldMappings);
+                var batchErrors = validationResults.Sum(r => r.ErrorCount);
+                var batchWarnings = validationResults.Sum(r => r.WarningCount);
+                totalErrors += batchErrors;
+
+                if (batchErrors > 0 || batchWarnings > 0)
+                {
+                    foreach (var vr in validationResults)
                     {
-                        logger.LogWarning($"Validation [{err.Severity}] record {err.RecordIndex}: {err.Field} - {err.Message}");
-                        if (err.Severity == ValidationSeverity.Error)
-                            failedCount++;
+                        foreach (var err in vr.Errors)
+                        {
+                            logger.LogWarning($"Validation [{err.Severity}] record {err.RecordIndex}: {err.Field} - {err.Message}");
+                            if (err.Severity == ValidationSeverity.Error)
+                                failedCount++;
+                        }
                     }
                 }
-            }
 
-            var transformedData = transformer.Transform(rawData, profile);
+                if (batchErrors > 0)
+                {
+                    var failResult = new MigrationResult
+                    {
+                        JobId = jobState.Id,
+                        JobName = request.JobName,
+                        Status = MigrationStatus.Failed,
+                        TotalRecords = extracted + rawBatch.Count,
+                        ProcessedRecords = transformedData.Count,
+                        FailedRecords = failedCount,
+                        ErrorMessage = $"Validation failed with {totalErrors} error(s). Migration aborted.",
+                        StartedAt = startedAt,
+                        CompletedAt = DateTime.UtcNow
+                    };
+                    MigrationJobMapper.ApplyResult(jobState, failResult);
+                    await jobRepository.SaveAsync(jobState);
+                    return failResult;
+                }
+
+                progress?.Report(new ProgressInfo
+                {
+                    Stage = "Transforming",
+                    Current = extracted,
+                    Total = (int)totalRecords,
+                    StatusMessage = "Transforming batch..."
+                });
+
+                var transformedBatch = transformer.Transform(rawBatch, profile!);
+                transformedData.AddRange(transformedBatch);
+                extracted += rawBatch.Count;
+
+                if (rawBatch.Count < batchLimit)
+                    break;
+            }
 
             logger.LogInfo($"Transformed {transformedData.Count} records.");
 
@@ -178,12 +223,10 @@ public sealed class MigrationEngine(
             });
 
             bool useTemplate = !string.IsNullOrWhiteSpace(request.TemplateId);
-
             string tempFilePath = Path.Combine(Path.GetTempPath(), $"migrix_{Guid.NewGuid():N}.xlsx");
 
             try
             {
-                // Populate Excel directly to a temp file stream
                 await using (var outStream = new FileStream(tempFilePath, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
                 {
                     if (useTemplate)
@@ -199,7 +242,8 @@ public sealed class MigrationEngine(
                         var templateData = await templateService.DownloadTemplateAsync(request.TemplateId!, ct);
                         logger.LogInfo($"Template '{request.TemplateId}' downloaded ({templateData.Length} bytes).");
 
-                        await populator.PopulateTemplateAsync(outStream, new MemoryStream(templateData), transformedData,
+                        await using var templateStream = new MemoryStream(templateData);
+                        await populator.PopulateTemplateAsync(outStream, templateStream, transformedData,
                             rowProgress: excelProgress, ct: ct).ConfigureAwait(false);
                     }
                     else
@@ -214,17 +258,12 @@ public sealed class MigrationEngine(
 
                         await populator.GenerateExcelFromScratchAsync(outStream, transformedData,
                             rowProgress: excelProgress, ct: ct).ConfigureAwait(false);
-
-                        logger.LogInfo("Excel file generated from scratch (no template).");
                     }
 
-                    // ensure data flushed
                     await outStream.FlushAsync(ct).ConfigureAwait(false);
                     if (outStream.CanSeek)
                         outStream.Position = 0;
                 }
-
-                logger.LogInfo($"Excel file populated with {transformedData.Count} records.");
 
                 string? localPath = null;
                 bool uploaded = false;
@@ -240,12 +279,8 @@ public sealed class MigrationEngine(
                     });
 
                     var fileName = $"{request.ErpEntityName}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
-
-                    await using (var readStream = new FileStream(tempFilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
-                    {
-                        localPath = await fileExport.SaveExcelFileAsync(readStream, fileName, request.OutputDirectory, ct).ConfigureAwait(false);
-                    }
-
+                    await using var readStream = new FileStream(tempFilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    localPath = await fileExport.SaveExcelFileAsync(readStream, fileName, request.OutputDirectory, ct).ConfigureAwait(false);
                     logger.LogInfo($"File saved: {localPath}");
                 }
 
@@ -272,85 +307,130 @@ public sealed class MigrationEngine(
                     });
 
                     var fileName = $"{request.ErpEntityName}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
-                    await using (var readStream = new FileStream(tempFilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
-                    {
-                        uploaded = await apiUpload.UploadFileAsync(readStream, fileName, request.TemplateId ?? string.Empty, uploadProgress, ct).ConfigureAwait(false);
-                    }
-
+                    await using var readStream = new FileStream(tempFilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    uploaded = await apiUpload.UploadFileAsync(readStream, fileName, request.TemplateId ?? string.Empty, uploadProgress, ct).ConfigureAwait(false);
                     logger.LogInfo(uploaded ? "File uploaded successfully." : "File upload failed.");
                 }
 
+                var status = DetermineFinalStatus(request.ExportMode, totalErrors, uploaded);
                 var result = new MigrationResult
                 {
-                    JobId = Guid.NewGuid(),
+                    JobId = jobState.Id,
                     JobName = request.JobName,
-                    Status = MigrationStatus.Completed,
-                    TotalRecords = rawData.Count,
+                    Status = status,
+                    TotalRecords = transformedData.Count,
                     ProcessedRecords = transformedData.Count,
                     FailedRecords = failedCount,
                     OutputFilePath = localPath,
                     FileUploaded = uploaded,
+                    ErrorMessage = status == MigrationStatus.Failed ? "API upload failed." : null,
                     StartedAt = startedAt,
                     CompletedAt = DateTime.UtcNow
                 };
+
+                MigrationJobMapper.ApplyResult(jobState, result);
+                await jobRepository.SaveAsync(jobState);
 
                 progress?.Report(new ProgressInfo
                 {
                     Stage = "Completed",
                     Current = 1,
                     Total = 1,
-                    StatusMessage = "Migration completed successfully."
+                    StatusMessage = status switch
+                    {
+                        MigrationStatus.Completed => "Migration completed successfully.",
+                        MigrationStatus.PartiallyCompleted => $"Migration completed with {totalErrors} validation issue(s).",
+                        MigrationStatus.Failed => "Migration failed during API upload.",
+                        _ => "Migration finished."
+                    }
                 });
 
-                logger.LogInfo($"Migration '{request.JobName}' completed successfully.");
+                logger.LogInfo($"Migration '{request.JobName}' finished with status {status}.");
                 return result;
             }
             finally
             {
-                try { if (File.Exists(tempFilePath)) File.Delete(tempFilePath); } catch { }
+                try
+                {
+                    if (File.Exists(tempFilePath))
+                        File.Delete(tempFilePath);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning($"Failed to delete temp file: {ex.Message}");
+                }
             }
         }
         catch (OperationCanceledException)
         {
-            logger.LogWarning("Migration was cancelled by user.");
-            return new MigrationResult
+            var cancelled = new MigrationResult
             {
-                JobId = Guid.NewGuid(),
+                JobId = jobState.Id,
                 JobName = request.JobName,
                 Status = MigrationStatus.Cancelled,
                 StartedAt = startedAt,
                 CompletedAt = DateTime.UtcNow
             };
+            MigrationJobMapper.ApplyResult(jobState, cancelled);
+            await jobRepository.SaveAsync(jobState);
+            logger.LogWarning("Migration was cancelled by user.");
+            return cancelled;
         }
         catch (Exception ex)
         {
-            logger.LogError($"Migration failed: {ex.Message}", nameof(MigrationEngine), ex.ToString());
-            return new MigrationResult
+            var failed = new MigrationResult
             {
-                JobId = Guid.NewGuid(),
+                JobId = jobState.Id,
                 JobName = request.JobName,
                 Status = MigrationStatus.Failed,
                 ErrorMessage = ex.Message,
                 StartedAt = startedAt,
                 CompletedAt = DateTime.UtcNow
             };
+            MigrationJobMapper.ApplyResult(jobState, failed);
+            await jobRepository.SaveAsync(jobState);
+            logger.LogError($"Migration failed: {ex.Message}", nameof(MigrationEngine), ex.ToString());
+            return failed;
         }
     }
+
+    private void ApplyApiBaseUrl(MigrationRequest request)
+    {
+        if (!string.IsNullOrWhiteSpace(request.ApiBaseUrl))
+            apiConfig.SetBaseUrl(request.ApiBaseUrl);
+    }
+
+    private static MigrationStatus DetermineFinalStatus(ExportMode exportMode, int validationErrors, bool uploaded)
+    {
+        var requiresUpload = exportMode is ExportMode.ApiUpload or ExportMode.Both;
+        if (requiresUpload && !uploaded)
+            return MigrationStatus.Failed;
+        if (validationErrors > 0)
+            return MigrationStatus.PartiallyCompleted;
+        return MigrationStatus.Completed;
+    }
+
+    private static List<FieldMappingDto> ToFieldMappings(MappingProfile profile) =>
+        profile.MappingRules.Select(r => new FieldMappingDto
+        {
+            SourceField = r.SourceField,
+            TargetField = r.TargetField,
+            DataType = r.DataType.ToString(),
+            DefaultValue = r.DefaultValue,
+            IsRequired = r.IsRequired,
+            OrdinalPosition = r.OrdinalPosition
+        }).ToList();
 
     private async Task<MappingProfile> LoadMappingProfileAsync(MigrationRequest request,
         IReadOnlyList<Dictionary<string, object>> sampleData)
     {
         if (request.MappingProfileId.HasValue)
-        {
-            _ = sampleData;
             return await mappingConfig.GetProfileByIdAsync(request.MappingProfileId.Value);
-        }
 
         var sourceFields = sampleData.Count > 0
             ? sampleData[0].Keys.ToList()
             : [];
-        var profile = await mappingConfig.AutoGenerateProfileAsync(
+        return await mappingConfig.AutoGenerateProfileAsync(
             sourceFields, request.LegacyTableName, request.ErpEntityName, request.TemplateId!);
-        return profile;
     }
 }

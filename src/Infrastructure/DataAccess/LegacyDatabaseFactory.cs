@@ -8,7 +8,7 @@ using Npgsql;
 
 namespace Migrix.Infrastructure.DataAccess;
 
-public sealed class LegacyDatabaseFactory : ILegacyDatabaseFactory
+public sealed class LegacyDatabaseFactory(IConnectionStringFactory connectionStrings) : ILegacyDatabaseFactory
 {
     public IDbConnection CreateConnection(ConnectionConfig config)
     {
@@ -17,10 +17,11 @@ public sealed class LegacyDatabaseFactory : ILegacyDatabaseFactory
 
         try
         {
+            var connectionString = connectionStrings.Build(config);
             return config.Provider switch
             {
-                DatabaseProvider.PostgreSql => new NpgsqlConnection(config.ConnectionString),
-                _ => new SqlConnection(config.ConnectionString)
+                DatabaseProvider.PostgreSql => new NpgsqlConnection(connectionString),
+                _ => new SqlConnection(connectionString)
             };
         }
         catch (Exception ex)

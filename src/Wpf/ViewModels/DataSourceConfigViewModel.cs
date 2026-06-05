@@ -1,20 +1,18 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
-using Migrix.Application.Interfaces;
 using Migrix.Application.DTOs;
+using Migrix.Application.Interfaces;
 using Migrix.Domain.Enums;
 using Migrix.Domain.ValueObjects;
 using Migrix.Wpf.Services;
-using Migrix.Wpf.Views;
-
 namespace Migrix.Wpf.ViewModels;
 
 public sealed class DataSourceConfigViewModel : ViewModelBase
 {
     private readonly IDataExtractor _extractor;
     private readonly IMigrationLogger _logger;
-    private readonly NavigationService _navigation;
-    private readonly DialogService _dialog;
+    private readonly INavigationService _navigation;
+    private readonly IDialogService _dialog;
     private readonly MainViewModel _mainVm;
     private readonly IAppSettingsService _settings;
     private readonly ISchemaCacheService _schemaCache;
@@ -86,6 +84,13 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         set => SetProperty(ref _useWindowsAuth, value);
     }
 
+    private bool _trustServerCertificate;
+    public bool TrustServerCertificate
+    {
+        get => _trustServerCertificate;
+        set => SetProperty(ref _trustServerCertificate, value);
+    }
+
     private bool _connectionTested;
     public bool ConnectionTested
     {
@@ -117,8 +122,8 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
     public DataSourceConfigViewModel(
         IDataExtractor extractor,
         IMigrationLogger logger,
-        NavigationService navigation,
-        DialogService dialog,
+        INavigationService navigation,
+        IDialogService dialog,
         MainViewModel mainVm,
         IAppSettingsService settings,
         ISchemaCacheService schemaCache)
@@ -303,11 +308,13 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         _ = _settings.SaveAsync();
     }
 
-    private void Next()
+    private async void Next()
     {
         _mainVm.CurrentRequest.LegacyTableName = SelectedTable;
+        _mainVm.CurrentRequest.ConnectionConfig = GetConfig();
         SaveSettings();
-        _navigation.NavigateTo<DataPreviewView>();
+        await _mainVm.SaveDraftAsync(AppWizardStep.DataPreview);
+        _navigation.NavigateTo(AppPage.DataPreview);
     }
 
     private ConnectionConfig GetConfig() => new()
@@ -317,6 +324,7 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         UserId = UseWindowsAuth ? null! : UserId,
         Password = UseWindowsAuth ? null! : Password,
         TrustedConnection = UseWindowsAuth,
+        TrustServerCertificate = TrustServerCertificate,
         ConnectionTimeoutSeconds = 30,
         Provider = _databaseType
     };

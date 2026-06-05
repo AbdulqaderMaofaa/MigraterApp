@@ -1,22 +1,22 @@
 namespace Migrix.Wpf.Services;
 
-public sealed record QuickAccessItem(string NameEn, string NameAr, Type ViewType);
+public sealed record QuickAccessItem(string NameEn, string NameAr, AppPage Page);
 
 public sealed class QuickAccessService
 {
-    private readonly NavigationService _navigation;
+    private readonly INavigationService _navigation;
     private readonly List<QuickAccessItem> _items = [];
 
     public IReadOnlyList<QuickAccessItem> Items => _items;
 
-    public QuickAccessService(NavigationService navigation)
+    public QuickAccessService(INavigationService navigation)
     {
         _navigation = navigation;
     }
 
-    public void Register(string nameEn, string nameAr, Type viewType)
+    public void Register(string nameEn, string nameAr, AppPage page)
     {
-        _items.Add(new QuickAccessItem(nameEn, nameAr, viewType));
+        _items.Add(new QuickAccessItem(nameEn, nameAr, page));
     }
 
     public IEnumerable<QuickAccessItem> Search(string query)
@@ -32,6 +32,6 @@ public sealed class QuickAccessService
 
     public void NavigateTo(QuickAccessItem item)
     {
-        _navigation.NavigateTo(item.ViewType);
+        _navigation.NavigateTo(item.Page);
     }
 }

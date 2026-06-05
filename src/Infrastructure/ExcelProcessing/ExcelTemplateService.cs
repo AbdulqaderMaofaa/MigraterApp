@@ -4,8 +4,8 @@ using Migrix.Infrastructure.ApiIntegration;
 
 namespace Migrix.Infrastructure.ExcelProcessing;
 
-public sealed class ExcelTemplateService(ErpApiClient apiClient, IMigrationLogger logger,
-    IStorageService storage) : IExcelTemplateService
+public sealed class ExcelTemplateService(IErpApiClient apiClient, IMigrationLogger logger,
+    IStorageService storage, ExcelTemplateValidator validator) : IExcelTemplateService
 {
     private static readonly Dictionary<string, TemplateInfoDto> BuiltInTemplates = new()
     {
@@ -89,30 +89,15 @@ public sealed class ExcelTemplateService(ErpApiClient apiClient, IMigrationLogge
     public Task<bool> ValidateTemplateAsync(byte[] templateData, string templateId,
         CancellationToken ct = default)
     {
-        try
-        {
-            using var stream = new MemoryStream(templateData);
-            using var workbook = new ClosedXML.Excel.XLWorkbook(stream);
+        _ = ct;
+        var templateInfo = BuiltInTemplates.GetValueOrDefault(templateId)
+            ?? new TemplateInfoDto { Id = templateId, Name = templateId };
+        var errors = validator.Validate(templateData, templateInfo);
+        var valid = errors.Count == 0;
 
-            var hasInstructions = workbook.Worksheets.Any(w =>
-                w.Name.Equals("Instructions", StringComparison.OrdinalIgnoreCase));
-            var hasDataSheet = workbook.Worksheets.Any(w =>
-                w.Name.Equals("Data", StringComparison.OrdinalIgnoreCase));
+        logger.LogDebug($"Template '{templateId}' validation: {(valid ? "Passed" : "Failed")}");
 
-            var valid = hasInstructions && hasDataSheet;
-
-            logger.LogDebug($"Template '{templateId}' validation: " +
-                $"{(valid ? "Passed" : "Failed")} " +
-                $"(Instructions: {hasInstructions}, Data: {hasDataSheet})");
-
-            return Task.FromResult(valid);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError($"Template validation error: {ex.Message}",
-                nameof(ExcelTemplateService), ex.ToString());
-            return Task.FromResult(false);
-        }
+        return Task.FromResult(valid);
     }
 
     public string SaveTemplateLocally(byte[] templateData, string templateId)

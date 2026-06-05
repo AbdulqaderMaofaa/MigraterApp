@@ -15,4 +15,10 @@
   <Folder Name="/src/Wpf/">
     <Project Path="src/Wpf/Migrix.Wpf.csproj" />
   </Folder>
+  <Folder Name="/src/Bootstrap/">
+    <Project Path="src/Bootstrap/Migrix.Bootstrap.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Migrix.Tests/Migrix.Tests.csproj" />
+  </Folder>
 </Solution>

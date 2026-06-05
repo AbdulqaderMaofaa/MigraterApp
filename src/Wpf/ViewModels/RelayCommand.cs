@@ -63,8 +63,7 @@ public sealed class AsyncRelayCommand : ICommand
         }
         catch (Exception ex)
         {
-            // Ensure exceptions are not unobserved; write to debug output.
-            try { System.Diagnostics.Debug.WriteLine(ex); } catch { }
+            ViewModelBase.NotifyCommandException(ex);
         }
         finally
         {

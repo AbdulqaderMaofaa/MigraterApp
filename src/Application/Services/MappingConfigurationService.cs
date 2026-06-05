@@ -3,6 +3,7 @@ using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
 using Migrix.Domain.Entities;
 using Migrix.Domain.Enums;
+using Migrix.Shared.Json;
 
 namespace Migrix.Application.Services;
 
@@ -11,12 +12,6 @@ public sealed class MappingConfigurationService : IMappingConfigurationService
     private List<MappingProfile> _profiles = [];
     private readonly IMigrationLogger _logger;
     private readonly string _profilesPath;
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
-
     public MappingConfigurationService(IMigrationLogger logger, IStorageService? storage = null)
     {
         _logger = logger;
@@ -154,7 +149,7 @@ public sealed class MappingConfigurationService : IMappingConfigurationService
                     OrdinalPosition = r.OrdinalPosition
                 })]
             };
-            var json = JsonSerializer.Serialize(dto, JsonOptions);
+            var json = JsonSerializer.Serialize(dto, MigrixJsonOptions.Default);
             var filePath = Path.Combine(_profilesPath, $"profile_{profile.Id:N}.json");
             File.WriteAllText(filePath, json);
         }
@@ -172,7 +167,7 @@ public sealed class MappingConfigurationService : IMappingConfigurationService
             try
             {
                 var json = File.ReadAllText(file);
-                var dto = JsonSerializer.Deserialize<MappingConfigurationDto>(json, JsonOptions);
+                var dto = JsonSerializer.Deserialize<MappingConfigurationDto>(json, MigrixJsonOptions.Default);
                 if (dto == null) continue;
 
                 var profile = new MappingProfile(

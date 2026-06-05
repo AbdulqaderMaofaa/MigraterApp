@@ -16,6 +16,15 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services,
         string? apiBaseUrl = null)
     {
+        services.AddSingleton<IErpApiConfiguration>(sp =>
+        {
+            var config = new ErpApiConfiguration();
+            if (!string.IsNullOrWhiteSpace(apiBaseUrl))
+                config.SetBaseUrl(apiBaseUrl);
+            return config;
+        });
+        services.AddSingleton<IConnectionStringFactory, ConnectionStringFactory>();
+
         services.AddScoped<IDataExtractor, LegacyDataExtractor>();
         services.AddScoped<IDataTransformer, DataTransformer>();
         services.AddScoped<ILegacyDatabaseFactory, LegacyDatabaseFactory>();
@@ -36,10 +45,8 @@ public static class DependencyInjection
 
         services.AddHttpClient("ErpApi", client =>
         {
-            client.BaseAddress = new Uri(apiBaseUrl ?? "https://localhost:5001");
             client.Timeout = TimeSpan.FromMinutes(5);
-            client.DefaultRequestHeaders.Add("Accept",
-                "application/json");
+            client.DefaultRequestHeaders.Add("Accept", "application/json");
         })
         .AddHttpMessageHandler<RetryHandler>();
 

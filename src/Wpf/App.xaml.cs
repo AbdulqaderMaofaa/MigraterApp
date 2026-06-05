@@ -3,11 +3,10 @@ using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Migrix.Application.Interfaces;
-using Migrix.Infrastructure;
+using Migrix.Bootstrap;
 using Migrix.Wpf.Services;
 using Migrix.Wpf.ViewModels;
 using Migrix.Wpf.Views;
-using AppServices = Migrix.Application.DependencyInjection;
 
 namespace Migrix.Wpf;
 
@@ -20,10 +19,11 @@ public partial class App : System.Windows.Application
         _host = Host.CreateDefaultBuilder()
             .ConfigureServices((context, services) =>
             {
-                AppServices.AddApplicationServices(services);
-                services.AddInfrastructureServices("https://stg.api.getyusr.com");
+                services.AddMigrixBackend();
 
+                services.AddSingleton<INavigationService, NavigationService>();
                 services.AddSingleton<NavigationService>();
+                services.AddSingleton<IDialogService, DialogService>();
                 services.AddSingleton<DialogService>();
                 services.AddSingleton<LocalizationService>();
                 services.AddSingleton<QuickAccessService>();
@@ -63,6 +63,8 @@ public partial class App : System.Windows.Application
         {
             var globalHandler = _host.Services.GetService<GlobalExceptionHandler>();
             globalHandler?.Initialize();
+            if (globalHandler != null)
+                ViewModelBase.SetCommandExceptionHandler(globalHandler.NotifyCommandException);
         }
         catch { }
     }
@@ -87,17 +89,17 @@ public partial class App : System.Windows.Application
             await erpAuth.RestoreSessionAsync().ConfigureAwait(false);
 
             var quickAccess = _host.Services.GetRequiredService<QuickAccessService>();
-            quickAccess.Register("Welcome", "الترحيب", typeof(Views.WelcomeView));
-            quickAccess.Register("Data Source", "مصدر البيانات", typeof(Views.DataSourceConfigView));
-            quickAccess.Register("Data Preview", "معاينة البيانات", typeof(Views.DataPreviewView));
-            quickAccess.Register("Field Mapping", "تعيين الحقول", typeof(Views.MappingConfigView));
-            quickAccess.Register("Template", "اختيار القالب", typeof(Views.TemplateSelectionView));
-            quickAccess.Register("Export Options", "خيارات التصدير", typeof(Views.ExportOptionsView));
-            quickAccess.Register("Migration Progress", "تقدم الترحيل", typeof(Views.MigrationProgressView));
-            quickAccess.Register("Migration Result", "النتيجة", typeof(Views.MigrationResultView));
-            quickAccess.Register("Import History", "سجل الترحيلات", typeof(Views.ImportHistoryView));
-            quickAccess.Register("Storage Settings", "إعدادات التخزين", typeof(Views.StorageSettingsView));
-            quickAccess.Register("Settings", "الإعدادات", typeof(Views.SettingsView));
+            quickAccess.Register("Welcome", "الترحيب", AppPage.Welcome);
+            quickAccess.Register("Data Source", "مصدر البيانات", AppPage.DataSource);
+            quickAccess.Register("Data Preview", "معاينة البيانات", AppPage.DataPreview);
+            quickAccess.Register("Field Mapping", "تعيين الحقول", AppPage.Mapping);
+            quickAccess.Register("Template", "اختيار القالب", AppPage.Template);
+            quickAccess.Register("Export Options", "خيارات التصدير", AppPage.Export);
+            quickAccess.Register("Migration Progress", "تقدم الترحيل", AppPage.Progress);
+            quickAccess.Register("Migration Result", "النتيجة", AppPage.Result);
+            quickAccess.Register("Import History", "سجل الترحيلات", AppPage.History);
+            quickAccess.Register("Storage Settings", "إعدادات التخزين", AppPage.Storage);
+            quickAccess.Register("Settings", "الإعدادات", AppPage.Settings);
 
             var mainWindow = _host.Services.GetRequiredService<MainWindow>();
             mainWindow.Show();

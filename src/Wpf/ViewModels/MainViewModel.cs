@@ -1,14 +1,15 @@
 using System.Windows.Input;
 using Migrix.Application.DTOs;
+using Migrix.Application.Interfaces;
+using Migrix.Application.Services;
 using Migrix.Wpf.Services;
-using Migrix.Wpf.Views;
 
 namespace Migrix.Wpf.ViewModels;
 
 public sealed class MainViewModel : ViewModelBase
 {
-    private readonly NavigationService _navigation;
-    private readonly DialogService _dialog;
+    private readonly INavigationService _navigation;
+    private readonly IMigrationJobRepository _jobRepository;
 
     public MigrationRequest CurrentRequest { get; set; } = new()
     {
@@ -16,13 +17,16 @@ public sealed class MainViewModel : ViewModelBase
         ErpEntityName = "Customers"
     };
 
-    public MigrationResult LastResult { get; set; } = null!;
-    public ViewModelBase CurrentPageViewModel { get; private set; } = null!;
+    public Guid? CurrentJobId { get; set; }
+    public MigrationResult? LastResult { get; set; }
+    public bool ShouldStartMigration { get; set; }
 
-    private string _statusMessage = "جاهز";
+    private string _statusMessage = "";
     public new string StatusMessage
     {
-        get => _statusMessage;
+        get => string.IsNullOrEmpty(_statusMessage)
+            ? LocalizationService.Instance["StatusReady"]
+            : _statusMessage;
         set => SetProperty(ref _statusMessage, value);
     }
 
@@ -47,7 +51,7 @@ public sealed class MainViewModel : ViewModelBase
     }
 
     public string StepLabel => CurrentStep > 0 && CurrentStep <= TotalSteps
-        ? $"الخطوة {CurrentStep} من {TotalSteps}"
+        ? string.Format(LocalizationService.Instance["StepProgress"], CurrentStep, TotalSteps)
         : "";
 
     public string[] StepNames =>
@@ -72,37 +76,55 @@ public sealed class MainViewModel : ViewModelBase
     public ICommand GoToHistoryCommand { get; }
     public ICommand GoToStorageCommand { get; }
 
-    public MainViewModel(NavigationService navigation, DialogService dialog)
+    public MainViewModel(INavigationService navigation, IMigrationJobRepository jobRepository)
     {
         _navigation = navigation;
-        _dialog = dialog;
+        _jobRepository = jobRepository;
 
-        GoToWelcomeCommand = new RelayCommand(_ => NavigateTo<WelcomeView>());
-        GoToDataSourceCommand = new RelayCommand(_ => NavigateTo<DataSourceConfigView>());
-        GoToPreviewCommand = new RelayCommand(_ => NavigateTo<DataPreviewView>());
-        GoToMappingCommand = new RelayCommand(_ => NavigateTo<MappingConfigView>());
-        GoToTemplatesCommand = new RelayCommand(_ => NavigateTo<TemplateSelectionView>());
-        GoToExportCommand = new RelayCommand(_ => NavigateTo<ExportOptionsView>());
-        GoToProgressCommand = new RelayCommand(_ => NavigateTo<MigrationProgressView>());
-        GoToResultCommand = new RelayCommand(_ => NavigateTo<MigrationResultView>());
-        GoToHistoryCommand = new RelayCommand(_ => NavigateTo<ImportHistoryView>());
-        GoToStorageCommand = new RelayCommand(_ => NavigateTo<StorageSettingsView>());
+        GoToWelcomeCommand = new RelayCommand(_ => NavigateTo(AppPage.Welcome));
+        GoToDataSourceCommand = new RelayCommand(_ => NavigateTo(AppPage.DataSource));
+        GoToPreviewCommand = new RelayCommand(_ => NavigateTo(AppPage.DataPreview));
+        GoToMappingCommand = new RelayCommand(_ => NavigateTo(AppPage.Mapping));
+        GoToTemplatesCommand = new RelayCommand(_ => NavigateTo(AppPage.Template));
+        GoToExportCommand = new RelayCommand(_ => NavigateTo(AppPage.Export));
+        GoToProgressCommand = new RelayCommand(_ => NavigateTo(AppPage.Progress));
+        GoToResultCommand = new RelayCommand(_ => NavigateTo(AppPage.Result));
+        GoToHistoryCommand = new RelayCommand(_ => NavigateTo(AppPage.History));
+        GoToStorageCommand = new RelayCommand(_ => NavigateTo(AppPage.Storage));
     }
 
-    public void NavigateTo<TView>() where TView : System.Windows.Controls.UserControl
+    public async Task SaveDraftAsync(AppWizardStep step)
     {
-        _navigation.NavigateTo<TView>();
-        CurrentPageName = typeof(TView).Name.Replace("View", "");
-        CurrentStep = typeof(TView).Name switch
+        MigrationJobState state;
+        if (CurrentJobId.HasValue)
         {
-            nameof(WelcomeView) => 0,
-            nameof(DataSourceConfigView) => 1,
-            nameof(DataPreviewView) => 2,
-            nameof(MappingConfigView) => 3,
-            nameof(TemplateSelectionView) => 4,
-            nameof(ExportOptionsView) => 5,
-            nameof(MigrationProgressView) => 6,
-            nameof(MigrationResultView) => 7,
+            state = await _jobRepository.GetByIdAsync(CurrentJobId.Value);
+            state.Request = CurrentRequest;
+            state.LastWizardStep = step;
+        }
+        else
+        {
+            state = MigrationJobMapper.FromRequest(CurrentRequest, step);
+            CurrentJobId = state.Id;
+        }
+
+        await _jobRepository.SaveAsync(state);
+    }
+
+    public void NavigateTo(AppPage page)
+    {
+        _navigation.NavigateTo(page);
+        CurrentPageName = page.ToString();
+        CurrentStep = page switch
+        {
+            AppPage.Welcome => 0,
+            AppPage.DataSource => 1,
+            AppPage.DataPreview => 2,
+            AppPage.Mapping => 3,
+            AppPage.Template => 4,
+            AppPage.Export => 5,
+            AppPage.Progress => 6,
+            AppPage.Result => 7,
             _ => 0
         };
     }

@@ -5,6 +5,17 @@ namespace Migrix.Wpf.ViewModels;
 
 public abstract class ViewModelBase : INotifyPropertyChanged
 {
+    private static Action<Exception>? _commandExceptionHandler;
+
+    public static void SetCommandExceptionHandler(Action<Exception> handler)
+        => _commandExceptionHandler = handler;
+
+    internal static void NotifyCommandException(Exception ex)
+    {
+        try { _commandExceptionHandler?.Invoke(ex); }
+        catch { System.Diagnostics.Debug.WriteLine(ex); }
+    }
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     private bool _isBusy;

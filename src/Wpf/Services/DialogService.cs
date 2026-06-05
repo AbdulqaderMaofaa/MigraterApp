@@ -2,7 +2,7 @@ using System.Windows;
 
 namespace Migrix.Wpf.Services;
 
-public sealed class DialogService
+public sealed class DialogService : IDialogService
 {
     public void ShowInfo(string message, string title = "Information")
     {
@@ -54,9 +54,9 @@ public sealed class DialogService
         return inputBox.ShowDialog() == true ? inputBox.InputText : null;
     }
 
-    public string? ShowSelection(string prompt, List<string> options)
+    public string? ShowSelection(string prompt, IReadOnlyList<string> options)
     {
-        var dialog = new SelectionDialog(prompt, options);
+        var dialog = new SelectionDialog(prompt, options.ToList());
         return dialog.ShowDialog() == true ? dialog.SelectedItem : null;
     }
 

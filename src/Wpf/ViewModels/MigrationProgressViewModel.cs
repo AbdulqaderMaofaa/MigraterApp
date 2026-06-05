@@ -3,19 +3,17 @@ using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
 using Migrix.Domain.Enums;
 using Migrix.Wpf.Services;
-using Migrix.Wpf.Views;
-
 namespace Migrix.Wpf.ViewModels;
 
 public sealed class MigrationProgressViewModel : ViewModelBase
 {
     private readonly IMigrationEngine _engine;
-    private readonly NavigationService _navigation;
-    private readonly DialogService _dialog;
+    private readonly INavigationService _navigation;
+    private readonly IDialogService _dialog;
     private readonly IMigrationLogger _logger;
     private readonly MainViewModel _mainVm;
 
-    private CancellationTokenSource _cts = null!;
+    private CancellationTokenSource? _cts;
     private string _stage = string.Empty;
     public string Stage
     {
@@ -64,8 +62,8 @@ public sealed class MigrationProgressViewModel : ViewModelBase
 
     public MigrationProgressViewModel(
         IMigrationEngine engine,
-        NavigationService navigation,
-        DialogService dialog,
+        INavigationService navigation,
+        IDialogService dialog,
         IMigrationLogger logger,
         MainViewModel mainVm)
     {
@@ -79,9 +77,17 @@ public sealed class MigrationProgressViewModel : ViewModelBase
         CancelCommand = new RelayCommand(_ => CancelMigration());
     }
 
+    public bool ShouldAutoStart()
+    {
+        if (!_mainVm.ShouldStartMigration) return false;
+        _mainVm.ShouldStartMigration = false;
+        return true;
+    }
+
     private async Task StartMigrationAsync()
     {
         IsRunning = true;
+        _cts?.Dispose();
         _cts = new CancellationTokenSource();
 
         try
@@ -103,6 +109,7 @@ public sealed class MigrationProgressViewModel : ViewModelBase
             }
 
             Result = await _engine.ExecuteMigrationAsync(request, progress, _cts.Token);
+            _mainVm.LastResult = Result;
 
             if (Result.Status == MigrationStatus.Cancelled)
             {
@@ -119,12 +126,23 @@ public sealed class MigrationProgressViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            _mainVm.LastResult = new MigrationResult
+            {
+                JobId = Guid.NewGuid(),
+                JobName = _mainVm.CurrentRequest.JobName,
+                Status = MigrationStatus.Failed,
+                ErrorMessage = ex.Message,
+                StartedAt = DateTime.UtcNow,
+                CompletedAt = DateTime.UtcNow
+            };
             _dialog.ShowError($"Migration error: {ex.Message}");
         }
         finally
         {
             IsRunning = false;
-            _navigation.NavigateTo<MigrationResultView>();
+            _cts?.Dispose();
+            _cts = null;
+            _navigation.NavigateTo(AppPage.Result);
         }
     }
 

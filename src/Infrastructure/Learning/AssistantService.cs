@@ -3,6 +3,7 @@ using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
 using Migrix.Domain.Entities;
 using Migrix.Domain.ValueObjects;
+using Migrix.Shared.Json;
 
 namespace Migrix.Infrastructure.Learning;
 
@@ -10,12 +11,6 @@ public sealed class AssistantService : IAssistantService
 {
     private readonly IMappingConfigurationService _mappingService;
     private readonly string _basePath;
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
-
     private const int MaxRecentItems = 10;
 
     public AssistantService(IMappingConfigurationService mappingService,
@@ -83,7 +78,7 @@ public sealed class AssistantService : IAssistantService
         var historyPath = Path.Combine(_basePath, "History");
         Directory.CreateDirectory(historyPath);
         var filePath = Path.Combine(historyPath, $"import_{record.Id:N}.json");
-        var json = JsonSerializer.Serialize(record, JsonOptions);
+        var json = JsonSerializer.Serialize(record, MigrixJsonOptions.Default);
         await File.WriteAllTextAsync(filePath, json);
 
         await SaveRecentTableAsync(record.Source.TableName);
@@ -103,7 +98,7 @@ public sealed class AssistantService : IAssistantService
             try
             {
                 var json = File.ReadAllText(file);
-                var record = JsonSerializer.Deserialize<ImportHistoryRecord>(json, JsonOptions);
+                var record = JsonSerializer.Deserialize<ImportHistoryRecord>(json, MigrixJsonOptions.Default);
                 if (record != null)
                 {
                     list.Add(new ImportHistoryDto
@@ -195,7 +190,7 @@ public sealed class AssistantService : IAssistantService
         try
         {
             var json = File.ReadAllText(path);
-            return JsonSerializer.Deserialize<List<T>>(json, JsonOptions) ?? [];
+            return JsonSerializer.Deserialize<List<T>>(json, MigrixJsonOptions.Default) ?? [];
         }
         catch
         {
@@ -206,7 +201,7 @@ public sealed class AssistantService : IAssistantService
     private void SaveList<T>(string fileName, List<T> list)
     {
         var path = Path.Combine(_basePath, fileName);
-        var json = JsonSerializer.Serialize(list, JsonOptions);
+        var json = JsonSerializer.Serialize(list, MigrixJsonOptions.Default);
         File.WriteAllText(path, json);
     }
 }

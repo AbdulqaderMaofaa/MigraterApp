@@ -2,15 +2,18 @@ using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
+using Migrix.Application.Services;
 using Migrix.Wpf.Services;
-using Migrix.Wpf.Views;
 
 namespace Migrix.Wpf.ViewModels;
 
 public sealed class WelcomeViewModel : ViewModelBase
 {
-    private readonly NavigationService _navigation;
+    private readonly INavigationService _navigation;
     private readonly IAssistantService _assistant;
+    private readonly IMigrationJobRepository _jobRepository;
+    private readonly IDialogService _dialog;
+    private readonly MainViewModel _mainVm;
 
     public ObservableCollection<ImportHistoryDto> RecentActivities { get; } = [];
 
@@ -27,16 +30,24 @@ public sealed class WelcomeViewModel : ViewModelBase
     public ICommand GoToSettingsCommand { get; }
     public ICommand NavigateToHistoryCommand { get; }
 
-    public WelcomeViewModel(NavigationService navigation, IAssistantService assistant)
+    public WelcomeViewModel(
+        INavigationService navigation,
+        IAssistantService assistant,
+        IMigrationJobRepository jobRepository,
+        IDialogService dialog,
+        MainViewModel mainVm)
     {
         _navigation = navigation;
         _assistant = assistant;
+        _jobRepository = jobRepository;
+        _dialog = dialog;
+        _mainVm = mainVm;
 
         StartNewMigrationCommand = new RelayCommand(_ => StartNewMigration());
-        LoadLastJobCommand = new RelayCommand(_ => LoadLastJob());
-        ViewLogsCommand = new RelayCommand(_ => ViewLogs());
-        GoToSettingsCommand = new RelayCommand(_ => GoToSettings());
-        NavigateToHistoryCommand = new RelayCommand(_ => _navigation.NavigateTo<ImportHistoryView>());
+        LoadLastJobCommand = new AsyncRelayCommand(async _ => await LoadLastJobAsync());
+        ViewLogsCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.History));
+        GoToSettingsCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.Settings));
+        NavigateToHistoryCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.History));
     }
 
     public async Task LoadRecentAsync()
@@ -49,29 +60,42 @@ public sealed class WelcomeViewModel : ViewModelBase
                 RecentActivities.Add(item);
             HasRecentActivities = RecentActivities.Count > 0;
         }
-        catch
+        catch (Exception ex)
         {
             HasRecentActivities = false;
+            StatusMessage = ex.Message;
         }
-    }
-
-    private void GoToSettings()
-    {
-        _navigation.NavigateTo(typeof(Views.SettingsView));
     }
 
     private void StartNewMigration()
     {
-        _navigation.NavigateTo<DataSourceConfigView>();
+        _mainVm.CurrentJobId = null;
+        _navigation.NavigateTo(AppPage.DataSource);
     }
 
-    private void LoadLastJob()
+    private async Task LoadLastJobAsync()
     {
-        _navigation.NavigateTo<ImportHistoryView>();
-    }
+        var job = await _jobRepository.GetLatestResumableAsync();
+        if (job == null)
+        {
+            _dialog.ShowInfo(LocalizationService.Instance["NoResumableJob"]);
+            return;
+        }
 
-    private void ViewLogs()
-    {
-        _navigation.NavigateTo<ImportHistoryView>();
+        _mainVm.CurrentRequest = MigrationJobMapper.ToRequest(job);
+        _mainVm.CurrentJobId = job.Id;
+
+        var page = job.LastWizardStep switch
+        {
+            AppWizardStep.DataPreview => AppPage.DataPreview,
+            AppWizardStep.Mapping => AppPage.Mapping,
+            AppWizardStep.Template => AppPage.Template,
+            AppWizardStep.Export => AppPage.Export,
+            AppWizardStep.Progress => AppPage.Export,
+            _ => AppPage.DataSource
+        };
+
+        _navigation.NavigateTo(page);
+        StatusMessage = LocalizationService.Instance["JobResumed"];
     }
 }

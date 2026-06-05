@@ -1,13 +1,13 @@
-using Migrix.Domain.Entities;
+using Migrix.Application.DTOs;
 
 namespace Migrix.Application.Interfaces;
 
 public interface IMigrationJobRepository
 {
-    Task<MigrationJob> GetByIdAsync(Guid id);
-    Task<IReadOnlyList<MigrationJob>> GetAllAsync();
-    Task AddAsync(MigrationJob job);
-    Task UpdateAsync(MigrationJob job);
+    Task<MigrationJobState> GetByIdAsync(Guid id);
+    Task<IReadOnlyList<MigrationJobState>> GetAllAsync();
+    Task SaveAsync(MigrationJobState job);
     Task DeleteAsync(Guid id);
-    Task<IReadOnlyList<MigrationJob>> GetRecentAsync(int count = 20);
+    Task<IReadOnlyList<MigrationJobState>> GetRecentAsync(int count = 20);
+    Task<MigrationJobState?> GetLatestResumableAsync();
 }

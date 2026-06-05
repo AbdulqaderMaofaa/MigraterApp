@@ -13,10 +13,11 @@ public partial class ExportOptionsView : UserControl
         PasswordBox.PasswordChanged += (_, _) =>
             viewModel.ErpPassword = PasswordBox.Password;
 
-        Loaded += (_, _) =>
+        Loaded += async (_, _) =>
         {
             if (!string.IsNullOrEmpty(viewModel.ErpPassword))
                 PasswordBox.Password = viewModel.ErpPassword;
+            await viewModel.CheckApiHealthAsync();
         };
     }
 }

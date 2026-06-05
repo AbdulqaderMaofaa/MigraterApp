@@ -1,23 +1,14 @@
 using System.Text.Json;
+using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
-using Migrix.Domain.Entities;
+using Migrix.Domain.Enums;
+using Migrix.Shared.Json;
 
 namespace Migrix.Infrastructure.Repositories;
 
 public sealed class MigrationJobRepository : IMigrationJobRepository
 {
-    private static readonly JsonSerializerOptions WriteOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
-
-    private static readonly JsonSerializerOptions ReadOptions = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
-    private readonly List<MigrationJob> _jobs = [];
+    private readonly List<MigrationJobState> _jobs = [];
     private readonly string _persistencePath;
     private readonly object _lock = new();
 
@@ -32,43 +23,34 @@ public sealed class MigrationJobRepository : IMigrationJobRepository
         LoadFromDisk();
     }
 
-    public Task<MigrationJob> GetByIdAsync(Guid id)
+    public Task<MigrationJobState> GetByIdAsync(Guid id)
     {
         lock (_lock)
         {
-            var job = _jobs.FirstOrDefault(j => j.Id == id);
-            return Task.FromResult(job!);
+            var job = _jobs.FirstOrDefault(j => j.Id == id)
+                ?? throw new KeyNotFoundException($"Migration job '{id}' was not found.");
+            return Task.FromResult(job);
         }
     }
 
-    public Task<IReadOnlyList<MigrationJob>> GetAllAsync()
+    public Task<IReadOnlyList<MigrationJobState>> GetAllAsync()
     {
         lock (_lock)
         {
-            return Task.FromResult<IReadOnlyList<MigrationJob>>([.. _jobs]);
+            return Task.FromResult<IReadOnlyList<MigrationJobState>>([.. _jobs]);
         }
     }
 
-    public Task AddAsync(MigrationJob job)
-    {
-        lock (_lock)
-        {
-            _jobs.Add(job);
-            SaveToDisk(job);
-        }
-        return Task.CompletedTask;
-    }
-
-    public Task UpdateAsync(MigrationJob job)
+    public Task SaveAsync(MigrationJobState job)
     {
         lock (_lock)
         {
             var index = _jobs.FindIndex(j => j.Id == job.Id);
             if (index >= 0)
-            {
                 _jobs[index] = job;
-                SaveToDisk(job);
-            }
+            else
+                _jobs.Add(job);
+            SaveToDisk(job);
         }
         return Task.CompletedTask;
     }
@@ -85,21 +67,37 @@ public sealed class MigrationJobRepository : IMigrationJobRepository
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<MigrationJob>> GetRecentAsync(int count = 20)
+    public Task<IReadOnlyList<MigrationJobState>> GetRecentAsync(int count = 20)
     {
         lock (_lock)
         {
             var recent = _jobs.OrderByDescending(j => j.CreatedAt).Take(count).ToList();
-            return Task.FromResult<IReadOnlyList<MigrationJob>>(recent);
+            return Task.FromResult<IReadOnlyList<MigrationJobState>>(recent);
         }
     }
 
-    private void SaveToDisk(MigrationJob job)
+    public Task<MigrationJobState?> GetLatestResumableAsync()
+    {
+        lock (_lock)
+        {
+            var job = _jobs
+                .Where(j => j.Status is MigrationStatus.Pending
+                    or MigrationStatus.Cancelled
+                    or MigrationStatus.Failed
+                    or MigrationStatus.Extracting
+                    or MigrationStatus.Transforming)
+                .OrderByDescending(j => j.CreatedAt)
+                .FirstOrDefault();
+            return Task.FromResult(job);
+        }
+    }
+
+    private void SaveToDisk(MigrationJobState job)
     {
         try
         {
             var filePath = GetJobFilePath(job.Id);
-            var json = JsonSerializer.Serialize(job, WriteOptions);
+            var json = JsonSerializer.Serialize(job, MigrixJsonOptions.Default);
             File.WriteAllText(filePath, json);
         }
         catch (Exception ex)
@@ -119,14 +117,20 @@ public sealed class MigrationJobRepository : IMigrationJobRepository
                 try
                 {
                     var json = File.ReadAllText(file);
-                    var job = JsonSerializer.Deserialize<MigrationJob>(json, ReadOptions);
+                    var job = JsonSerializer.Deserialize<MigrationJobState>(json, MigrixJsonOptions.Default);
                     if (job != null)
                         _jobs.Add(job);
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Failed to load job file '{file}': {ex.Message}");
+                }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Failed to load jobs: {ex.Message}");
+        }
     }
 
     private string GetJobFilePath(Guid jobId) =>

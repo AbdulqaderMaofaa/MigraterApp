@@ -2,18 +2,14 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
+using Migrix.Shared.Json;
 
 namespace Migrix.Infrastructure.ApiIntegration;
 
 public sealed class ErpAuthService(IHttpClientFactory httpClientFactory, IStorageService storage,
-    IMigrationLogger logger) : IErpAuthService
+    IErpApiConfiguration apiConfig, IMigrationLogger logger) : IErpAuthService
 {
     private readonly HttpClient _httpClient = httpClientFactory.CreateClient("ErpApi");
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
 
     private const string TokenFile = "erp_token.json";
 
@@ -37,17 +33,17 @@ public sealed class ErpAuthService(IHttpClientFactory httpClientFactory, IStorag
             Password = password
         };
 
-        var requestJson = JsonSerializer.Serialize(request, JsonOptions);
+        var requestJson = JsonSerializer.Serialize(request, MigrixJsonOptions.Compact);
         using var content = new StringContent(requestJson,
             System.Text.Encoding.UTF8, "application/json");
 
-        var response = await _httpClient.PostAsync("/api/v1/Authentication/SignIn",
+        var response = await _httpClient.PostAsync(apiConfig.ResolveUri("/api/v1/Authentication/SignIn"),
             content, ct);
         response.EnsureSuccessStatusCode();
 
         var responseJson = await response.Content.ReadAsStringAsync(ct);
         var result = JsonSerializer.Deserialize<YusrApiResponse<YusrSignInData>>(
-            responseJson, JsonOptions);
+            responseJson, MigrixJsonOptions.Compact);
 
         if (result == null || !result.Succeeded || result.Data == null)
             throw new InvalidOperationException(result?.Message ?? "Sign in failed.");
@@ -69,18 +65,18 @@ public sealed class ErpAuthService(IHttpClientFactory httpClientFactory, IStorag
         try
         {
             var payload = new { refreshToken = _refreshToken };
-            var requestJson = JsonSerializer.Serialize(payload, JsonOptions);
+            var requestJson = JsonSerializer.Serialize(payload, MigrixJsonOptions.Compact);
             using var content = new StringContent(requestJson,
                 System.Text.Encoding.UTF8, "application/json");
 
-            var response = await _httpClient.PostAsync("/api/v1/Authentication/RefreshToken",
+            var response = await _httpClient.PostAsync(apiConfig.ResolveUri("/api/v1/Authentication/RefreshToken"),
                 content, ct);
             if (!response.IsSuccessStatusCode)
                 return false;
 
             var responseJson = await response.Content.ReadAsStringAsync(ct);
             var result = JsonSerializer.Deserialize<YusrApiResponse<YusrSignInData>>(
-                responseJson, JsonOptions);
+                responseJson, MigrixJsonOptions.Compact);
 
             if (result == null || !result.Succeeded || result.Data == null)
                 return false;
@@ -125,8 +121,8 @@ public sealed class ErpAuthService(IHttpClientFactory httpClientFactory, IStorag
             var data = JsonSerializer.Deserialize<StoredToken>(json);
             if (data == null) return;
 
-            _accessToken = data.AccessToken ?? _accessToken;
-            _refreshToken = data.RefreshToken ?? _refreshToken;
+            _accessToken = DecryptIfNeeded(data.AccessToken) ?? _accessToken;
+            _refreshToken = DecryptIfNeeded(data.RefreshToken) ?? _refreshToken;
             _expiry = data.Expiry;
             _tenantId = data.TenantId;
 
@@ -168,13 +164,26 @@ public sealed class ErpAuthService(IHttpClientFactory httpClientFactory, IStorag
                 Expiry = data.ExpireAt,
                 TenantId = data.TenantId
             };
-            var json = JsonSerializer.Serialize(stored, JsonOptions);
+            var json = JsonSerializer.Serialize(stored, MigrixJsonOptions.Default);
             await File.WriteAllTextAsync(tokenPath, json);
         }
         catch (Exception ex)
         {
             logger.LogError($"Failed to persist token: {ex.Message}",
                 nameof(ErpAuthService), ex.ToString());
+        }
+    }
+
+    private string? DecryptIfNeeded(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return value;
+        try
+        {
+            return storage.DecryptString(value);
+        }
+        catch (InvalidOperationException)
+        {
+            return value;
         }
     }
 

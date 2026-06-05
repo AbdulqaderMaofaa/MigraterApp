@@ -8,14 +8,14 @@ public sealed class SettingsViewModel : ViewModelBase
 {
     private readonly IAppSettingsService _settings;
     private readonly IErpAuthService _erpAuth;
-    private readonly NavigationService _navigation;
-    private readonly DialogService _dialog;
+    private readonly INavigationService _navigation;
+    private readonly IDialogService _dialog;
 
     public SettingsViewModel(
         IAppSettingsService settings,
         IErpAuthService erpAuth,
-        NavigationService navigation,
-        DialogService dialog)
+        INavigationService navigation,
+        IDialogService dialog)
     {
         _settings = settings;
         _erpAuth = erpAuth;
@@ -24,8 +24,7 @@ public sealed class SettingsViewModel : ViewModelBase
 
         SaveCommand = new AsyncRelayCommand(async _ => await SaveAsync());
         TestConnectionCommand = new AsyncRelayCommand(async _ => await TestConnectionAsync());
-        BackCommand = new RelayCommand(_ =>
-            _navigation.NavigateTo(typeof(Views.WelcomeView)));
+        BackCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.Welcome));
 
         LoadSettings();
     }

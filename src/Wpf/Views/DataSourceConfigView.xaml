@@ -56,6 +56,10 @@
                         <CheckBox IsChecked="{Binding UseWindowsAuth}"
                                   Content="{local:Localize DsUseWindowsAuth}"/>
 
+                        <CheckBox IsChecked="{Binding TrustServerCertificate}"
+                                  Content="{local:Localize DsTrustServerCertificate}"
+                                  Margin="0,8,0,0"/>
+
                         <StackPanel IsEnabled="{Binding UseWindowsAuth, Converter={StaticResource InverseBool}}">
                             <TextBlock Style="{StaticResource FieldLabel}" Text="{local:Localize DsUserId}"/>
                             <TextBox Text="{Binding UserId, UpdateSourceTrigger=PropertyChanged}"/>

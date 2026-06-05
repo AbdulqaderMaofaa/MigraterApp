@@ -31,6 +31,18 @@ public partial class MainWindow : Window
         _quickAccess = quickAccess;
 
         navigation.Initialize(MainContent);
+        navigation.Register(AppPage.Welcome, () => welcomeView);
+        navigation.Register(AppPage.DataSource, () => dataSourceView);
+        navigation.Register(AppPage.DataPreview, () => dataPreviewView);
+        navigation.Register(AppPage.Mapping, () => mappingConfigView);
+        navigation.Register(AppPage.Template, () => templateSelectionView);
+        navigation.Register(AppPage.Export, () => exportOptionsView);
+        navigation.Register(AppPage.Progress, () => migrationProgressView);
+        navigation.Register(AppPage.Result, () => migrationResultView);
+        navigation.Register(AppPage.History, () => importHistoryView);
+        navigation.Register(AppPage.Storage, () => storageSettingsView);
+        navigation.Register(AppPage.Settings, () => settingsView);
+
         navigation.Register<WelcomeView>(() => welcomeView);
         navigation.Register<DataSourceConfigView>(() => dataSourceView);
         navigation.Register<DataPreviewView>(() => dataPreviewView);
@@ -43,7 +55,7 @@ public partial class MainWindow : Window
         navigation.Register<StorageSettingsView>(() => storageSettingsView);
         navigation.Register<SettingsView>(() => settingsView);
 
-        navigation.NavigateTo<WelcomeView>();
+        navigation.NavigateTo(AppPage.Welcome);
     }
 
     private void QuickSearchBox_TextChanged(object sender, TextChangedEventArgs e)

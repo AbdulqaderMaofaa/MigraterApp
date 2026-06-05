@@ -1,15 +1,13 @@
 using System.Windows.Input;
 using Migrix.Application.Interfaces;
 using Migrix.Wpf.Services;
-using Migrix.Wpf.Views;
-
 namespace Migrix.Wpf.ViewModels;
 
 public sealed class StorageSettingsViewModel : ViewModelBase
 {
     private readonly IStorageService _storage;
-    private readonly NavigationService _navigation;
-    private readonly DialogService _dialog;
+    private readonly INavigationService _navigation;
+    private readonly IDialogService _dialog;
 
     public string CurrentLocation => _storage.BasePath;
     public bool IsDefaultLocation => _storage.IsDefaultLocation;
@@ -47,8 +45,8 @@ public sealed class StorageSettingsViewModel : ViewModelBase
 
     public StorageSettingsViewModel(
         IStorageService storage,
-        NavigationService navigation,
-        DialogService dialog)
+        INavigationService navigation,
+        IDialogService dialog)
     {
         _storage = storage;
         _navigation = navigation;
@@ -220,6 +218,6 @@ public sealed class StorageSettingsViewModel : ViewModelBase
 
     private void NavigateBack()
     {
-        _navigation.NavigateTo<WelcomeView>();
+        _navigation.NavigateTo(AppPage.Welcome);
     }
 }

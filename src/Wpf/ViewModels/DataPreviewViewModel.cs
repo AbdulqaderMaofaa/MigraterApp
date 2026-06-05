@@ -1,18 +1,20 @@
-using System.Collections.ObjectModel;
 using System.Data;
 using System.Windows.Input;
+using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
+using Migrix.Domain.Enums;
+using Migrix.Shared.Helpers;
 using Migrix.Wpf.Services;
-using Migrix.Wpf.Views;
 
 namespace Migrix.Wpf.ViewModels;
 
 public sealed class DataPreviewViewModel : ViewModelBase
 {
+    private readonly IMigrationEngine _engine;
     private readonly IDataExtractor _extractor;
     private readonly IMigrationLogger _logger;
-    private readonly NavigationService _navigation;
-    private readonly DialogService _dialog;
+    private readonly INavigationService _navigation;
+    private readonly IDialogService _dialog;
     private readonly MainViewModel _mainVm;
 
     private DataTable _previewTable = new();
@@ -48,12 +50,14 @@ public sealed class DataPreviewViewModel : ViewModelBase
     public ICommand BackCommand { get; }
 
     public DataPreviewViewModel(
+        IMigrationEngine engine,
         IDataExtractor extractor,
         IMigrationLogger logger,
-        NavigationService navigation,
-        DialogService dialog,
+        INavigationService navigation,
+        IDialogService dialog,
         MainViewModel mainVm)
     {
+        _engine = engine;
         _extractor = extractor;
         _logger = logger;
         _navigation = navigation;
@@ -61,8 +65,8 @@ public sealed class DataPreviewViewModel : ViewModelBase
         _mainVm = mainVm;
 
         RefreshPreviewCommand = new AsyncRelayCommand(async _ => await LoadPreviewAsync());
-        NextCommand = new RelayCommand(_ => _navigation.NavigateTo<MappingConfigView>());
-        BackCommand = new RelayCommand(_ => _navigation.NavigateTo<DataSourceConfigView>());
+        NextCommand = new AsyncRelayCommand(async _ => await GoToMappingAsync());
+        BackCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.DataSource));
     }
 
     public async Task LoadPreviewAsync()
@@ -71,7 +75,7 @@ public sealed class DataPreviewViewModel : ViewModelBase
         var tableName = _mainVm.CurrentRequest.LegacyTableName;
         if (config == null || string.IsNullOrWhiteSpace(tableName))
         {
-            _dialog.ShowWarning("No table selected. Please go back and select a table.");
+            _dialog.ShowWarning(LocalizationService.Instance["NoTableSelected"]);
             return;
         }
 
@@ -81,41 +85,39 @@ public sealed class DataPreviewViewModel : ViewModelBase
         try
         {
             TableName = tableName;
+            TotalRowCount = await _extractor.GetRecordCountAsync(config, tableName);
 
-            var totalCount = await _extractor.GetRecordCountAsync(config, tableName);
-            TotalRowCount = totalCount;
+            var previewResult = await _engine.PreviewMigrationAsync(_mainVm.CurrentRequest);
+            if (previewResult.Status == MigrationStatus.Failed)
+            {
+                _dialog.ShowError(previewResult.ErrorMessage ?? LocalizationService.Instance["PreviewFailed"]);
+                return;
+            }
 
             var data = await _extractor.ExtractDataAsync(config, tableName, maxRecords: 20);
             TotalRecords = data.Count;
+            PreviewTable = DataTableHelper.ToDataTable(data);
 
-            var table = new DataTable();
-            if (data.Count > 0)
-            {
-                foreach (var key in data[0].Keys)
-                    table.Columns.Add(key, typeof(string));
-
-                foreach (var record in data)
-                {
-                    var row = table.NewRow();
-                    foreach (var kv in record)
-                        row[kv.Key] = kv.Value?.ToString() ?? "";
-                    table.Rows.Add(row);
-                }
-            }
-
-            PreviewTable = table;
-
-            var msg = string.Format(LocalizationService.Instance["PreviewLoaded"], data.Count);
-            StatusMessage = $"{msg} (Total: {totalCount})";
+            StatusMessage = string.Format(
+                LocalizationService.Instance["PreviewLoaded"],
+                data.Count,
+                TotalRowCount);
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Error: {ex.Message}";
-            _dialog.ShowError($"Preview failed: {ex.Message}");
+            StatusMessage = ex.Message;
+            _dialog.ShowError($"{LocalizationService.Instance["PreviewFailed"]}: {ex.Message}");
+            _logger.LogError($"Preview failed: {ex.Message}", nameof(DataPreviewViewModel), ex.ToString());
         }
         finally
         {
             IsBusy = false;
         }
+    }
+
+    private async Task GoToMappingAsync()
+    {
+        await _mainVm.SaveDraftAsync(AppWizardStep.Mapping);
+        _navigation.NavigateTo(AppPage.Mapping);
     }
 }

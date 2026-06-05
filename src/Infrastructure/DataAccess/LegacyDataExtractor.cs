@@ -6,14 +6,16 @@ using Migrix.Application.Interfaces;
 using Migrix.Domain.Enums;
 using Migrix.Domain.Entities;
 using Migrix.Domain.ValueObjects;
-using Migrix.Shared.Exceptions;
+using Migrix.Shared.Helpers;
 using System.Net.Sockets;
 
 namespace Migrix.Infrastructure.DataAccess;
 
-public sealed class LegacyDataExtractor(ILegacyDatabaseFactory dbFactory) : IDataExtractor
+public sealed class LegacyDataExtractor(
+    ILegacyDatabaseFactory dbFactory,
+    IConnectionStringFactory connectionStrings) : IDataExtractor
 {
-    private const int DefaultPageSize = 1000;
+    private sealed record TableRow(string Schema, string TableName);
 
     public async Task<bool> TestConnectionAsync(ConnectionConfig config, CancellationToken ct = default)
     {
@@ -23,27 +25,34 @@ public sealed class LegacyDataExtractor(ILegacyDatabaseFactory dbFactory) : IDat
     public async Task<IReadOnlyList<LegacyTableSchema>> GetAvailableTablesAsync(
         ConnectionConfig config, CancellationToken ct = default)
     {
-        const string sql = @"
-            SELECT 
-                TABLE_SCHEMA as [Schema],
-                TABLE_NAME as TableName
-            FROM INFORMATION_SCHEMA.TABLES 
-            WHERE TABLE_TYPE = 'BASE TABLE'
-            ORDER BY TABLE_SCHEMA, TABLE_NAME";
+        var sql = config.Provider == DatabaseProvider.PostgreSql
+            ? """
+              SELECT table_schema AS "Schema", table_name AS "TableName"
+              FROM information_schema.tables
+              WHERE table_type = 'BASE TABLE'
+                AND table_schema NOT IN ('pg_catalog', 'information_schema')
+              ORDER BY table_schema, table_name
+              """
+            : """
+              SELECT TABLE_SCHEMA AS [Schema], TABLE_NAME AS TableName
+              FROM INFORMATION_SCHEMA.TABLES
+              WHERE TABLE_TYPE = 'BASE TABLE'
+              ORDER BY TABLE_SCHEMA, TABLE_NAME
+              """;
 
         using var connection = dbFactory.CreateConnection(config);
         connection.Open();
 
-        var tables = await connection.QueryAsync<(string Schema, string Name)>(sql);
+        var tables = await connection.QueryAsync<TableRow>(sql);
 
         var result = new List<LegacyTableSchema>();
 
-        foreach (var (schema, name) in tables)
+        foreach (var table in tables)
         {
             ct.ThrowIfCancellationRequested();
 
-            var schemaEntity = new LegacyTableSchema(name) { Schema = schema };
-            var columns = await GetColumnInfoAsync(connection, schema, name);
+            var schemaEntity = new LegacyTableSchema(table.TableName) { Schema = table.Schema };
+            var columns = await GetColumnInfoAsync(connection, config.Provider, table.Schema, table.TableName);
 
             foreach (var col in columns)
                 schemaEntity.AddColumn(col);
@@ -62,7 +71,7 @@ public sealed class LegacyDataExtractor(ILegacyDatabaseFactory dbFactory) : IDat
         using var connection = dbFactory.CreateConnection(config);
         connection.Open();
 
-        var fullTableName = GetQualifiedTableName(tableName, config.Provider);
+        var fullTableName = SqlIdentifierHelper.GetQualifiedTableName(tableName, config.Provider);
         string sql;
         if (config.Provider == DatabaseProvider.PostgreSql)
         {
@@ -122,7 +131,7 @@ public sealed class LegacyDataExtractor(ILegacyDatabaseFactory dbFactory) : IDat
         using var connection = dbFactory.CreateConnection(config);
         connection.Open();
 
-        var fullName = GetQualifiedTableName(tableName, config.Provider);
+        var fullName = SqlIdentifierHelper.GetQualifiedTableName(tableName, config.Provider);
         var sql = $"SELECT COUNT(*) FROM {fullName}";
 
         var count = await connection.ExecuteScalarAsync<long>(sql);
@@ -130,10 +139,10 @@ public sealed class LegacyDataExtractor(ILegacyDatabaseFactory dbFactory) : IDat
     }
 
     private static async Task<IReadOnlyList<LegacyColumnInfo>> GetColumnInfoAsync(
-        IDbConnection connection, string schema, string tableName)
+        IDbConnection connection, DatabaseProvider provider, string schema, string tableName)
     {
-        const string sql = @"
-            SELECT 
+        const string columnsSql = """
+            SELECT
                 COLUMN_NAME AS ColumnName,
                 DATA_TYPE AS DataType,
                 COALESCE(CHARACTER_MAXIMUM_LENGTH, 0) AS MaxLength,
@@ -142,24 +151,38 @@ public sealed class LegacyDataExtractor(ILegacyDatabaseFactory dbFactory) : IDat
                 ORDINAL_POSITION AS OrdinalPosition
             FROM INFORMATION_SCHEMA.COLUMNS
             WHERE TABLE_SCHEMA = @Schema AND TABLE_NAME = @TableName
-            ORDER BY ORDINAL_POSITION";
+            ORDER BY ORDINAL_POSITION
+            """;
 
-        var columns = await connection.QueryAsync<LegacyColumnInfo>(sql,
+        var columns = await connection.QueryAsync<LegacyColumnInfo>(columnsSql,
             new { Schema = schema, TableName = tableName });
 
         var result = columns.ToList();
 
-        var pkSql = @"
-            SELECT COLUMN_NAME
-            FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS TC
-            JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE KCU
-                ON TC.CONSTRAINT_NAME = KCU.CONSTRAINT_NAME
-            WHERE TC.TABLE_SCHEMA = @Schema 
-              AND TC.TABLE_NAME = @TableName
-              AND TC.CONSTRAINT_TYPE = 'PRIMARY KEY'";
+        var pkSql = provider == DatabaseProvider.PostgreSql
+            ? """
+              SELECT kcu.column_name AS ColumnName
+              FROM information_schema.table_constraints tc
+              JOIN information_schema.key_column_usage kcu
+                  ON tc.constraint_name = kcu.constraint_name
+                 AND tc.table_schema = kcu.table_schema
+              WHERE tc.table_schema = @Schema
+                AND tc.table_name = @TableName
+                AND tc.constraint_type = 'PRIMARY KEY'
+              """
+            : """
+              SELECT COLUMN_NAME AS ColumnName
+              FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS TC
+              JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE KCU
+                  ON TC.CONSTRAINT_NAME = KCU.CONSTRAINT_NAME
+                 AND TC.TABLE_SCHEMA = KCU.TABLE_SCHEMA
+              WHERE TC.TABLE_SCHEMA = @Schema
+                AND TC.TABLE_NAME = @TableName
+                AND TC.CONSTRAINT_TYPE = 'PRIMARY KEY'
+              """;
 
         var pkColumns = (await connection.QueryAsync<string>(pkSql,
-            new { Schema = schema, TableName = tableName })).ToHashSet();
+            new { Schema = schema, TableName = tableName })).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         for (int i = 0; i < result.Count; i++)
         {
@@ -195,10 +218,8 @@ public sealed class LegacyDataExtractor(ILegacyDatabaseFactory dbFactory) : IDat
 
             try
             {
-                var udp = new  UdpClient
-                {
-                    EnableBroadcast = true
-                };
+                using var udp = new UdpClient();
+                udp.EnableBroadcast = true;
                 udp.Client.ReceiveTimeout = 1500;
                 var req = new byte[] { 0x02 };
                 udp.Send(req, req.Length, new System.Net.IPEndPoint(System.Net.IPAddress.Broadcast, 1434));
@@ -232,9 +253,12 @@ public sealed class LegacyDataExtractor(ILegacyDatabaseFactory dbFactory) : IDat
                             }
                         }
                     }
-                    catch (Exception uex) { System.Diagnostics.Debug.WriteLine($"UDP receive error: {uex.Message}"); break; }
+                    catch (Exception uex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"UDP receive error: {uex.Message}");
+                        break;
+                    }
                 }
-                udp.Dispose();
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"UDP discovery error: {ex.Message}"); }
 
@@ -263,89 +287,44 @@ public sealed class LegacyDataExtractor(ILegacyDatabaseFactory dbFactory) : IDat
         return servers;
     }
 
-    private static string? ParseSsrpResponse(byte[] data)
-    {
-        if (data.Length < 3 || data[0] != 0x05)
-            return null;
-
-        var parts = System.Text.Encoding.UTF8.GetString(data, 0, data.Length).Split(';');
-        if (parts.Length < 2)
-            return null;
-
-        var serverName = parts[0].Trim('\\');
-        var instanceName = parts.Length > 2 ? parts[2].Trim() : "";
-        return string.IsNullOrEmpty(instanceName) ? serverName : $@"{serverName}\{instanceName}";
-    }
-
     public async Task<IReadOnlyList<string>> GetDatabasesAsync(string server, bool trustedConnection,
         string? userId = null, string? password = null,
         DatabaseProvider provider = DatabaseProvider.SqlServer, CancellationToken ct = default)
     {
+        var config = new ConnectionConfig
+        {
+            Server = server,
+            Database = provider == DatabaseProvider.PostgreSql ? "postgres" : "master",
+            UserId = userId ?? string.Empty,
+            Password = password ?? string.Empty,
+            TrustedConnection = trustedConnection,
+            Provider = provider,
+            ConnectionTimeoutSeconds = 5
+        };
+
+        var connectionString = connectionStrings.Build(config);
         var databases = new List<string>();
 
         if (provider == DatabaseProvider.PostgreSql)
         {
-            Npgsql.NpgsqlConnection conn;
-            if (trustedConnection)
-            {
-                conn = new Npgsql.NpgsqlConnection($"Host={server};Database=postgres;Integrated Security=true;Timeout=5");
-            }
-            else
-            {
-                var npgBuilder = new Npgsql.NpgsqlConnectionStringBuilder
-                {
-                    Host = server ?? "",
-                    Database = "postgres",
-                    Username = userId ?? "postgres",
-                    Password = password ?? "",
-                    Timeout = 5
-                };
-                conn = new Npgsql.NpgsqlConnection(npgBuilder.ConnectionString);
-            }
-            using (conn)
-            {
-                await conn.OpenAsync(ct);
-                using var cmd = conn.CreateCommand();
-                cmd.CommandText = "SELECT datname FROM pg_database WHERE datistemplate = false ORDER BY datname";
-                using var reader = await cmd.ExecuteReaderAsync(ct);
-                while (await reader.ReadAsync(ct))
-                    databases.Add(reader.GetString(0));
-            }
+            await using var conn = new Npgsql.NpgsqlConnection(connectionString);
+            await conn.OpenAsync(ct);
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT datname FROM pg_database WHERE datistemplate = false ORDER BY datname";
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+                databases.Add(reader.GetString(0));
         }
         else
         {
-            var builder = new SqlConnectionStringBuilder
-            {
-                DataSource = server ?? "",
-                ConnectTimeout = 5,
-                TrustServerCertificate = true
-            };
-            if (trustedConnection)
-                builder["Integrated Security"] = true;
-            else
-            {
-                builder["User ID"] = userId ?? "";
-                builder["Password"] = password ?? "";
-            }
-
-            using var conn = new SqlConnection(builder.ConnectionString);
+            await using var conn = new SqlConnection(connectionString);
             await conn.OpenAsync(ct);
-            using var cmd = new SqlCommand("SELECT name FROM sys.databases WHERE state = 0 ORDER BY name", conn);
-            using var reader = await cmd.ExecuteReaderAsync(ct);
+            await using var cmd = new SqlCommand("SELECT name FROM sys.databases WHERE state = 0 ORDER BY name", conn);
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
             while (await reader.ReadAsync(ct))
                 databases.Add(reader.GetString(0));
         }
 
         return databases;
-    }
-
-    private static string GetQualifiedTableName(string tableName, DatabaseProvider provider)
-    {
-        if (tableName.Contains('.'))
-            return tableName;
-
-        return provider == DatabaseProvider.PostgreSql
-            ? $"\"public\".\"{tableName}\""
-            : $"[dbo].[{tableName}]";
     }
 }

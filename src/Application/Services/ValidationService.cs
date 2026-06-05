@@ -13,14 +13,14 @@ public sealed class ValidationService : IValidationService
 
         foreach (var mapping in mappings)
         {
-            var value = record.TryGetValue(mapping.TargetField, out var v) ? v : null;
+            var value = record.TryGetValue(mapping.SourceField, out var v) ? v : null;
 
             if (mapping.IsRequired && (value == null || (value is string s && string.IsNullOrWhiteSpace(s))))
             {
                 errors.Add(new ValidationError
                 {
-                    Field = mapping.TargetField,
-                    Message = $"Required field '{mapping.TargetField}' is missing or empty.",
+                    Field = mapping.SourceField,
+                    Message = $"Required field '{mapping.SourceField}' is missing or empty.",
                     Severity = ValidationSeverity.Error
                 });
                 continue;
@@ -71,7 +71,7 @@ public sealed class ValidationService : IValidationService
         {
             switch (mapping.DataType.ToLowerInvariant())
             {
-                case "integer":
+                case "integer" or "number":
                     if (value is not int && value is not long && value is not short)
                         Convert.ToInt64(value, CultureInfo.InvariantCulture);
                     break;
@@ -94,7 +94,7 @@ public sealed class ValidationService : IValidationService
         {
             return new ValidationError
             {
-                Field = mapping.TargetField,
+                Field = mapping.SourceField,
                 Message = $"Value '{value}' is not a valid {mapping.DataType}.",
                 Severity = ValidationSeverity.Error
             };

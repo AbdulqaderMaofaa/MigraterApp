@@ -2,7 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Application\Migrix.Application.csproj" />
-    <ProjectReference Include="..\Infrastructure\Migrix.Infrastructure.csproj" />
+    <ProjectReference Include="..\Bootstrap\Migrix.Bootstrap.csproj" />
   </ItemGroup>
 
   <ItemGroup>

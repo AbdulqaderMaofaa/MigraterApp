@@ -4,8 +4,6 @@ using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
 using Migrix.Domain.Entities;
 using Migrix.Wpf.Services;
-using Migrix.Wpf.Views;
-
 namespace Migrix.Wpf.ViewModels;
 
 public sealed class MappingConfigViewModel : ViewModelBase
@@ -13,8 +11,8 @@ public sealed class MappingConfigViewModel : ViewModelBase
     private readonly IMappingConfigurationService _mappingService;
     private readonly IAssistantService _assistant;
     private readonly IMigrationLogger _logger;
-    private readonly NavigationService _navigation;
-    private readonly DialogService _dialog;
+    private readonly INavigationService _navigation;
+    private readonly IDialogService _dialog;
     private readonly ISchemaCacheService _schemaCache;
     private readonly MainViewModel _mainVm;
 
@@ -100,8 +98,8 @@ public sealed class MappingConfigViewModel : ViewModelBase
         IMappingConfigurationService mappingService,
         IAssistantService assistant,
         IMigrationLogger logger,
-        NavigationService navigation,
-        DialogService dialog,
+        INavigationService navigation,
+        IDialogService dialog,
         ISchemaCacheService schemaCache,
         MainViewModel mainVm)
     {
@@ -122,8 +120,8 @@ public sealed class MappingConfigViewModel : ViewModelBase
         SaveProfileCommand = new AsyncRelayCommand(async _ => await SaveProfileAsync());
         AcceptSuggestionCommand = new RelayCommand(_ => AcceptSuggestion());
         IgnoreSuggestionCommand = new RelayCommand(_ => IgnoreSuggestion());
-        NextCommand = new RelayCommand(_ => _navigation.NavigateTo<TemplateSelectionView>());
-        BackCommand = new RelayCommand(_ => _navigation.NavigateTo<DataPreviewView>());
+        NextCommand = new AsyncRelayCommand(async _ => await GoToTemplateAsync());
+        BackCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.DataPreview));
 
         LoadSourceColumns();
     }
@@ -288,7 +286,7 @@ public sealed class MappingConfigViewModel : ViewModelBase
     {
         return dbType.ToLowerInvariant() switch
         {
-            "int" or "bigint" or "smallint" or "tinyint" => "Number",
+            "int" or "bigint" or "smallint" or "tinyint" => "Integer",
             "decimal" or "numeric" or "float" or "real" or "money" => "Decimal",
             "bit" or "boolean" or "bool" => "Boolean",
             "date" or "datetime" or "datetime2" or "smalldatetime" or "timestamp" => "DateTime",
@@ -302,10 +300,12 @@ public sealed class MappingConfigViewModel : ViewModelBase
     {
         if (!CanAddNewMapping) return;
 
+        var source = NewSourceField.Trim();
+        var target = NewTargetField.Trim();
         FieldMappings.Add(new FieldMappingDto
         {
-            SourceField = NewSourceField.Trim(),
-            TargetField = NewTargetField.Trim(),
+            SourceField = source,
+            TargetField = target,
             DataType = "String",
             OrdinalPosition = FieldMappings.Count
         });
@@ -313,7 +313,7 @@ public sealed class MappingConfigViewModel : ViewModelBase
         NewSourceField = "";
         NewTargetField = "";
         ShowNewMappingForm = false;
-        StatusMessage = $"Added mapping: {NewSourceField} → {NewTargetField}";
+        StatusMessage = $"Added mapping: {source} → {target}";
     }
 
     private void CancelAddMapping()
@@ -397,8 +397,8 @@ public sealed class MappingConfigViewModel : ViewModelBase
             {
                 ProfileName = name,
                 LegacyTableName = SourceTableName,
-                ErpEntityName = "ErpEntity",
-                TemplateId = "template-id",
+                ErpEntityName = _mainVm.CurrentRequest.ErpEntityName,
+                TemplateId = _mainVm.CurrentRequest.TemplateId ?? string.Empty,
                 FieldMappings = [.. FieldMappings]
             };
 
@@ -409,5 +409,11 @@ public sealed class MappingConfigViewModel : ViewModelBase
         {
             _dialog.ShowError($"Failed to save profile: {ex.Message}");
         }
+    }
+
+    private async Task GoToTemplateAsync()
+    {
+        await _mainVm.SaveDraftAsync(AppWizardStep.Template);
+        _navigation.NavigateTo(AppPage.Template);
     }
 }

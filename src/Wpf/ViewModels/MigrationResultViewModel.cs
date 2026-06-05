@@ -4,20 +4,19 @@ using Migrix.Application.Interfaces;
 using Migrix.Domain.Entities;
 using Migrix.Domain.ValueObjects;
 using Migrix.Wpf.Services;
-using Migrix.Wpf.Views;
-
 namespace Migrix.Wpf.ViewModels;
 
 public sealed class MigrationResultViewModel : ViewModelBase
 {
-    private readonly NavigationService _navigation;
-    private readonly DialogService _dialog;
+    private readonly INavigationService _navigation;
+    private readonly IDialogService _dialog;
     private readonly IAssistantService _assistant;
+    private readonly MainViewModel _mainVm;
 
-    private MigrationResult _result = null!;
+    private MigrationResult? _result;
     public MigrationResult Result
     {
-        get => _result;
+        get => _result!;
         set
         {
             SetProperty(ref _result, value);
@@ -40,22 +39,32 @@ public sealed class MigrationResultViewModel : ViewModelBase
     public MigrationRequest? LastRequest { get; set; }
 
     public MigrationResultViewModel(
-        NavigationService navigation,
-        DialogService dialog,
-        IAssistantService assistant)
+        INavigationService navigation,
+        IDialogService dialog,
+        IAssistantService assistant,
+        MainViewModel mainVm)
     {
         _navigation = navigation;
         _dialog = dialog;
         _assistant = assistant;
+        _mainVm = mainVm;
 
         OpenFileCommand = new RelayCommand(_ => OpenFile());
-        StartNewCommand = new RelayCommand(_ => _navigation.NavigateTo<WelcomeView>());
+        StartNewCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.Welcome));
         ViewLogsCommand = new RelayCommand(_ => ViewLogs());
         CloseCommand = new RelayCommand(_ => Close());
     }
 
+    public void LoadFromSession()
+    {
+        if (_mainVm.LastResult != null)
+            Result = _mainVm.LastResult;
+        LastRequest = _mainVm.CurrentRequest;
+    }
+
     public async void OnResultSet()
     {
+        LoadFromSession();
         if (Result?.Success == true && LastRequest != null)
         {
             try
@@ -109,7 +118,7 @@ public sealed class MigrationResultViewModel : ViewModelBase
 
     private void ViewLogs()
     {
-        _navigation.NavigateTo<ImportHistoryView>();
+        _navigation.NavigateTo(AppPage.History);
     }
 
     private void Close()

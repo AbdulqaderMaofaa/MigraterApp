@@ -14,6 +14,20 @@ public sealed class GlobalExceptionHandler
         _logger = logger;
     }
 
+    public void NotifyCommandException(Exception ex)
+    {
+        _logger?.LogError($"Command error: {ex.Message}", nameof(GlobalExceptionHandler), ex.ToString());
+        try
+        {
+            MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        catch (Exception notifyEx)
+        {
+            _logger?.LogError($"Failed to show command error: {notifyEx.Message}",
+                nameof(GlobalExceptionHandler), notifyEx.ToString());
+        }
+    }
+
     public void Initialize()
     {
         try

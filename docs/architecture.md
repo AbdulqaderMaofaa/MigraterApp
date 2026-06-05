@@ -153,15 +153,14 @@
 ├── DTOs/
 │   ├── MigrationRequest.cs
 │   ├── MigrationResult.cs
+│   ├── MigrationJobState.cs     # Persisted wizard + job state
 │   ├── MappingConfigurationDto.cs
-│   ├── LegacyTablePreviewDto.cs
-│   ├── TemplateInfoDto.cs
-│   ├── ProgressInfo.cs
-│   └── FieldMappingDto.cs
+│   └── …
 ├── Services/
-│   ├── MigrationEngine.cs       # Orchestrator
+│   ├── MigrationEngine.cs       # Batch extract (1000), validation abort
+│   ├── MigrationJobMapper.cs    # Request ↔ job state
 │   ├── MappingConfigurationService.cs
-│   └── ValidationService.cs
+│   └── ValidationService.cs     # Validates SourceField (not TargetField)
 └── Mapping/                    # Manual field-mapping logic via MappingConfigurationService
 ```
 
@@ -184,49 +183,38 @@
     └── MigrationJobRepository.cs
 ```
 
-### 4.4 Presentation Layer (MigraterApp.Wpf)
+### 4.4 Bootstrap Layer (Migrix.Bootstrap)
 ```
-├── Views/
-│   ├── MainWindow.xaml
-│   ├── WelcomeView.xaml
-│   ├── DataSourceConfigView.xaml
-│   ├── DataPreviewView.xaml
-│   ├── MappingConfigView.xaml
-│   ├── TemplateSelectionView.xaml
-│   ├── ExportOptionsView.xaml
-│   ├── MigrationProgressView.xaml
-│   └── MigrationResultView.xaml
-├── ViewModels/
-│   ├── MainViewModel.cs
-│   ├── WelcomeViewModel.cs
-│   ├── DataSourceConfigViewModel.cs
-│   ├── DataPreviewViewModel.cs
-│   ├── MappingConfigViewModel.cs
-│   ├── TemplateSelectionViewModel.cs
-│   ├── ExportOptionsViewModel.cs
-│   ├── MigrationProgressViewModel.cs
-│   └── MigrationResultViewModel.cs
-├── Services/
-│   ├── NavigationService.cs
-│   └── DialogService.cs
-├── Converters/
-│   └── StatusToColorConverter.cs
-└── App.xaml
+└── Composition root: registers Application + Infrastructure services
+    without coupling WPF directly to Infrastructure implementations.
 ```
 
-### 4.5 Shared Layer (MigraterApp.Shared)
+### 4.5 Presentation Layer (Migrix.Wpf)
+```
+├── Views/              # XAML only; no business logic
+├── ViewModels/         # Navigate via AppPage enum (not View types)
+├── Services/
+│   ├── NavigationService.cs   # Maps AppPage → View factory
+│   ├── DialogService.cs
+│   ├── LocalizationService.cs
+│   └── AppPage.cs             # Welcome, DataSource, Mapping, …
+└── App.xaml            # DI host; references Bootstrap
+```
+
+**Navigation decoupling:** ViewModels call `INavigationService.NavigateTo(AppPage.X)`.
+Only `NavigationService` and `MainWindow` know which View type each page uses.
+
+**Job resume:** `MainViewModel.SaveDraftAsync` persists wizard state via
+`IMigrationJobRepository` at each step. `WelcomeViewModel.LoadLastJobAsync`
+restores `MigrationRequest` and navigates to `LastWizardStep`.
+
+### 4.6 Shared Layer (Migrix.Shared)
 ```
 ├── Exceptions/
-│   ├── MigrationException.cs
-│   ├── ConnectionFailedException.cs
-│   ├── TemplateValidationException.cs
-│   └── MappingConfigurationException.cs
 ├── Helpers/
-│   ├── DataTableHelper.cs
-│   └── Guard.cs
-└── Extensions/
-    ├── StringExtensions.cs
-    └── DataExtensions.cs
+│   └── DataTableHelper.cs
+└── Json/
+    └── MigrixJsonOptions.cs
 ```
 
 ## 5. Key Design Patterns
@@ -293,11 +281,10 @@ Body: { "file": <xlsx>, "templateId": "cust-import-v2" }
 
 ## 8. Scalability Considerations
 
-- **Pagination**: Extract data in pages for large tables
-- **Streaming**: Process records in streams (not all in memory)
-- **Batch Processing**: Write Excel in batches of 500 records
-- **Parallel Extraction**: Multiple tables extracted concurrently
-- **Progress Granularity**: Report progress every N records (configurable N)
+- **Batch extraction**: `MigrationEngine` processes up to 1000 records per batch
+- **Validation abort**: Critical validation errors stop the job before upload
+- **Job persistence**: SQLite-backed `MigrationJobRepository` for resume
+- **Future**: Streaming extraction and parallel table reads (not yet implemented)
 
 ## 9. Technology Stack
 
@@ -310,5 +297,7 @@ Body: { "file": <xlsx>, "templateId": "cust-import-v2" }
 | Legacy DB | Dapper + System.Data.SqlClient |
 | Logging | Serilog (File + Console) |
 | API Client | HttpClientFactory / RestSharp |
-| Testing | xUnit + Moq + FluentAssertions |
-| Serialization | System.Text.Json |
+| Testing | xUnit + FluentAssertions (`tests/Migrix.Tests`) |
+| CI | GitHub Actions (`.github/workflows/ci.yml`) |
+| Serialization | System.Text.Json (`MigrixJsonOptions`) |
+| Job store | SQLite via `MigrationJobRepository` |

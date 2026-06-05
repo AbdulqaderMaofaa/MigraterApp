@@ -3,16 +3,14 @@ using System.Windows.Input;
 using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
 using Migrix.Wpf.Services;
-using Migrix.Wpf.Views;
-
 namespace Migrix.Wpf.ViewModels;
 
 public sealed class TemplateSelectionViewModel : ViewModelBase
 {
     private readonly IExcelTemplateService _templateService;
     private readonly IMigrationLogger _logger;
-    private readonly NavigationService _navigation;
-    private readonly DialogService _dialog;
+    private readonly INavigationService _navigation;
+    private readonly IDialogService _dialog;
 
     public ObservableCollection<TemplateInfoDto> AvailableTemplates { get; } = [];
 
@@ -42,8 +40,8 @@ public sealed class TemplateSelectionViewModel : ViewModelBase
     public TemplateSelectionViewModel(
         IExcelTemplateService templateService,
         IMigrationLogger logger,
-        NavigationService navigation,
-        DialogService dialog,
+        INavigationService navigation,
+        IDialogService dialog,
         MainViewModel mainVm)
     {
         _templateService = templateService;
@@ -55,15 +53,16 @@ public sealed class TemplateSelectionViewModel : ViewModelBase
         RefreshTemplatesCommand = new AsyncRelayCommand(async _ => await RefreshTemplatesAsync());
         DownloadTemplateCommand = new AsyncRelayCommand(async _ => await DownloadTemplateAsync());
         LoadFromFileCommand = new RelayCommand(_ => LoadFromFile());
-        SkipTemplateCommand = new RelayCommand(_ => SkipTemplate());
-        NextCommand = new RelayCommand(_ => _navigation.NavigateTo<ExportOptionsView>());
-        BackCommand = new RelayCommand(_ => _navigation.NavigateTo<MappingConfigView>());
+        SkipTemplateCommand = new AsyncRelayCommand(async _ => await SkipTemplateAsync());
+        NextCommand = new AsyncRelayCommand(async _ => await GoToExportAsync());
+        BackCommand = new RelayCommand(_ => _navigation.NavigateTo(AppPage.Mapping));
     }
 
-    private void SkipTemplate()
+    private async Task SkipTemplateAsync()
     {
         _mainVm.CurrentRequest.TemplateId = null;
-        _navigation.NavigateTo<ExportOptionsView>();
+        await _mainVm.SaveDraftAsync(AppWizardStep.Export);
+        _navigation.NavigateTo(AppPage.Export);
     }
 
     public async Task RefreshTemplatesAsync()
@@ -106,6 +105,7 @@ public sealed class TemplateSelectionViewModel : ViewModelBase
         try
         {
             var data = await _templateService.DownloadTemplateAsync(SelectedTemplate.Id);
+            _mainVm.CurrentRequest.TemplateId = SelectedTemplate.Id;
             TemplateDownloaded = true;
             StatusMessage = $"Template '{SelectedTemplate.Name}' downloaded ({data.Length / 1024} KB).";
         }
@@ -127,5 +127,13 @@ public sealed class TemplateSelectionViewModel : ViewModelBase
             TemplateDownloaded = true;
             StatusMessage = $"Template loaded from: {path}";
         }
+    }
+
+    private async Task GoToExportAsync()
+    {
+        if (SelectedTemplate != null)
+            _mainVm.CurrentRequest.TemplateId = SelectedTemplate.Id;
+        await _mainVm.SaveDraftAsync(AppWizardStep.Export);
+        _navigation.NavigateTo(AppPage.Export);
     }
 }
