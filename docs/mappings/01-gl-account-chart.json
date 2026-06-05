@@ -1,6 +1,8 @@
 {
   "ProfileName": "دليل الحسابات → GlAccountChart",
-  "LegacyTableName": "vw_Migrix_GlAccounts",
+  "LegacyTableName": "GlAccounts",
+  "SourceTable": "NS_GL_ACCOUNT",
+  "SourceQuery": "SELECT a.A_PARENT AS parentAccountNumber, a.A_CODE AS accountNumber, a.A_NAME AS nameAr, CAST(NULL AS NVARCHAR(100)) AS nameEn, CASE a.A_S_M WHEN 1 THEN N'DEBIT' WHEN 2 THEN N'CREDIT' ELSE N'DEBIT_CREDIT' END AS accountNature, a.A_LEVEL AS level, COALESCE(NULLIF(RTRIM(CAST(a.A_GROUPING AS NVARCHAR(50))), N''), N'OTHER') AS [group], COALESCE(NULLIF(RTRIM(CAST(a.CLASS_NO AS NVARCHAR(50))), N''), N'OTHER') AS classification, CASE WHEN EXISTS (SELECT 1 FROM dbo.NS_GL_ACCOUNT c WHERE c.A_PARENT = a.A_CODE) THEN 1 ELSE 0 END AS isParent FROM dbo.NS_GL_ACCOUNT a",
   "ErpEntityName": "GlAccount",
   "TemplateId": "GlAccountChart",
   "Description": "توليد Excel لدليل الحسابات — راجع docs/guids/COA-Import-Guide.md",

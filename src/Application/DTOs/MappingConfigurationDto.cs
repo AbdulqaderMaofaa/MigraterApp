@@ -4,6 +4,10 @@ public sealed record MappingConfigurationDto
 {
     public string ProfileName { get; init; } = string.Empty;
     public string LegacyTableName { get; init; } = string.Empty;
+    /// <summary>Physical table checked for existence (e.g. NS_GL_ACCOUNT).</summary>
+    public string? SourceTable { get; init; }
+    /// <summary>SELECT used instead of SELECT * FROM table — column aliases match FieldMappings.</summary>
+    public string? SourceQuery { get; init; }
     public string ErpEntityName { get; init; } = string.Empty;
     public string TemplateId { get; init; } = string.Empty;
     public string? Description { get; init; }

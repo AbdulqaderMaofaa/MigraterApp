@@ -12,11 +12,11 @@ public sealed class MigrationSourceRegistry(IMigrationLogger logger) : IMigratio
 
     private static readonly HashSet<int> OptionalOrders = [2, 3, 4];
 
-    private static readonly Dictionary<string, string> ViewOrderBy = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, string> SourceOrderBy = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["vw_Migrix_Products"] = "code, unitNameAr, salesPrice",
-        ["vw_Migrix_GlAccounts"] = "level, accountNumber",
-        ["vw_Migrix_OpeningInventory"] = "productCode, storeName"
+        ["Products"] = "code, unitNameAr, salesPrice",
+        ["GlAccounts"] = "level, accountNumber",
+        ["OpeningInventory"] = "productCode, storeName"
     };
 
     private IReadOnlyList<MigrationSourceDto>? _cachedSources;
@@ -75,11 +75,13 @@ public sealed class MigrationSourceRegistry(IMigrationLogger logger) : IMigratio
                     SourceId = config.LegacyTableName,
                     ProfileName = config.ProfileName,
                     ViewName = config.LegacyTableName,
+                    SourceTable = config.SourceTable,
+                    SourceQuery = config.SourceQuery,
                     TemplateId = string.IsNullOrWhiteSpace(config.TemplateId) ? null : config.TemplateId,
                     ErpEntityName = config.ErpEntityName,
                     ExportOrder = exportOrder,
                     IsOptional = OptionalOrders.Contains(exportOrder),
-                    OrderByClause = ViewOrderBy.GetValueOrDefault(config.LegacyTableName),
+                    OrderByClause = SourceOrderBy.GetValueOrDefault(config.LegacyTableName),
                     SourceFields = orderedFields.Select(f => f.SourceField).ToList(),
                     TargetColumns = orderedFields.Select(f => f.TargetField).ToList()
                 });

@@ -396,37 +396,46 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         try
         {
             var registrySources = _sourceRegistry.GetAllSources();
-            var allowedViews = registrySources.Select(s => s.ViewName).ToList();
-            var views = await _extractor.GetMigrationViewsAsync(config, allowedViews);
+            var tables = registrySources
+                .Select(s => s.SourceTable)
+                .Where(t => !string.IsNullOrWhiteSpace(t))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            var existingTables = (await _extractor.GetExistingTableNamesAsync(config, tables!))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
             var profiles = await _mappingService.GetProfilesAsync();
 
             MigrationViews.Clear();
-            foreach (var viewName in views)
+            foreach (var source in registrySources.OrderBy(s => s.ExportOrder))
             {
-                var source = registrySources.FirstOrDefault(s =>
-                    s.ViewName.Equals(viewName, StringComparison.OrdinalIgnoreCase));
+                if (string.IsNullOrWhiteSpace(source.SourceTable) ||
+                    !existingTables.Contains(source.SourceTable))
+                    continue;
+
                 var profile = profiles.FirstOrDefault(p =>
-                    p.LegacyTableName.Equals(viewName, StringComparison.OrdinalIgnoreCase));
+                    p.LegacyTableName.Equals(source.ViewName, StringComparison.OrdinalIgnoreCase));
 
                 MigrationViews.Add(new MigrationViewItem
                 {
-                    ViewName = viewName,
-                    ProfileName = source?.ProfileName ?? profile?.Name ?? viewName,
-                    ErpEntityName = source?.ErpEntityName ?? profile?.ErpEntityName ?? viewName,
-                    TemplateId = source?.TemplateId ?? profile?.TemplateId,
+                    ViewName = source.ViewName,
+                    ProfileName = source.ProfileName,
+                    ErpEntityName = source.ErpEntityName,
+                    TemplateId = source.TemplateId,
                     MappingProfileId = profile?.Id,
-                    IsOptional = source?.IsOptional ?? false
+                    IsOptional = source.IsOptional
                 });
             }
 
             var viewsMsg = MigrationViews.Count > 0
-                ? string.Format(LocalizationService.Instance["MigrationViewsFound"], MigrationViews.Count)
-                : LocalizationService.Instance["DsNoMigrationViewsFound"];
+                ? string.Format(LocalizationService.Instance["MigrationSourcesFound"], MigrationViews.Count)
+                : LocalizationService.Instance["DsNoMigrationSourcesFound"];
             StatusMessage = viewsMsg;
-            _logger.LogInfo($"Loaded {MigrationViews.Count} migration views from {Database}");
+            _logger.LogInfo($"Loaded {MigrationViews.Count} migration source(s) from {Database}");
 
             if (MigrationViews.Count == 0)
-                _dialog.ShowWarning(LocalizationService.Instance["WarnDsNoMigrationViews"]);
+                _dialog.ShowWarning(LocalizationService.Instance["WarnDsNoMigrationSources"]);
 
             _mainVm.CurrentRequest.ConnectionConfig = config;
             OnPropertyChanged(nameof(CanProceed));

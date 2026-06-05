@@ -1,9 +1,11 @@
 {
   "ProfileName": "المستودعات → Warehouses",
-  "LegacyTableName": "vw_Migrix_Warehouses",
+  "LegacyTableName": "Warehouses",
+  "SourceTable": "NS_INV_WAREHOUSE_DETAILS",
+  "SourceQuery": "SELECT w.W_CODE AS code, w.W_NAME AS nameAr, CAST(NULL AS NVARCHAR(100)) AS nameEn, b.BRN_LNAME AS branchName FROM dbo.NS_INV_WAREHOUSE_DETAILS w LEFT JOIN dbo.NS_ADM_S_BRN b ON b.BRN_NO = w.BRN_NO",
   "ErpEntityName": "Warehouse",
   "TemplateId": "Warehouses",
-  "Description": "توليد Excel للمستودعات — storeName في المخزون الافتتاحي يطابق nameAr",
+  "Description": "المستودعات",
   "FieldMappings": [
     { "SourceField": "code", "TargetField": "code", "DataType": "String", "IsRequired": true, "OrdinalPosition": 0 },
     { "SourceField": "nameAr", "TargetField": "nameAr", "DataType": "String", "IsRequired": true, "OrdinalPosition": 1 },

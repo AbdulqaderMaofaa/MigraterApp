@@ -1,6 +1,8 @@
 {
   "ProfileName": "المنتجات (دمج كامل) → Products",
-  "LegacyTableName": "vw_Migrix_Products",
+  "LegacyTableName": "Products",
+  "SourceTable": "NS_INV_ITM_MST",
+  "SourceQuery": "SELECT m.I_CODE AS code, m.I_NAME AS nameAr, m.I_E_NAME AS nameEn, m.I_DESC AS descriptionAr, CAST(N'Product' AS NVARCHAR(20)) AS productType, v.VAT_CAT_CODE AS taxCategoryCode, v.VAT_CAT_LNAME AS taxCategoryName, v.VAT_CAT_RATE AS taxRate, g.G_A_NAME AS groupName, stk.InitialCost AS initialCost, stk.OpeningStock AS openingStock, m.DIS_PER AS discountRate, CASE WHEN m.IsActive = 1 THEN 1 ELSE 0 END AS isActiveForSales, COALESCE(NULLIF(RTRIM(meas.MEASURE_NAME), N''), d.ITM_UNT) AS unitNameAr, CAST(NULL AS NVARCHAR(100)) AS unitNameEn, d.P_SIZE AS unitSize, bc.BARCODE AS barcode, CAST(0 AS BIT) AS withTax, pr.I_PRICE AS salesPrice FROM dbo.NS_INV_ITM_MST m INNER JOIN dbo.NS_INV_ITM_DTL d ON d.I_CODE = m.I_CODE AND d.INACTIVE = 0 LEFT JOIN dbo.NS_INV_MEASUREMENT meas ON meas.ITM_UNT = d.ITM_UNT LEFT JOIN dbo.NS_INV_MAIN_GROUP_DETAILS g ON g.G_CODE = m.G_CODE LEFT JOIN dbo.NS_ADM_VAT_CATEGORY v ON v.VAT_CAT_CODE = m.VAT_CAT_CODE OUTER APPLY (SELECT TOP 1 bc2.BARCODE FROM dbo.NS_INV_ITM_UNT_BARCODE bc2 WHERE bc2.I_CODE = d.I_CODE AND bc2.ITM_UNT = d.ITM_UNT ORDER BY bc2.BARCODE) bc LEFT JOIN dbo.NS_INV_ITEM_PRICE pr ON pr.I_CODE = d.I_CODE AND pr.ITM_UNT = d.ITM_UNT LEFT JOIN (SELECT s.I_CODE, s.ITM_UNT, SUM(s.AVL_QTY * s.P_SIZE) AS openingStock, MAX(s.PRIMARY_COST) AS initialCost FROM dbo.NS_INV_ITM_WCODE s WHERE s.INACTIVE = 0 GROUP BY s.I_CODE, s.ITM_UNT) stk ON stk.I_CODE = d.I_CODE AND stk.ITM_UNT = d.ITM_UNT",
   "ErpEntityName": "Product",
   "TemplateId": "Products",
   "Description": "توليد Excel للمنتجات — راجع docs/guids/Products_Import_Instructions.md. Yusr يربط groupName و taxCategoryName و unitNameAr بالاسم (find-or-create).",

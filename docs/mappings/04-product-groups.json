@@ -1,9 +1,11 @@
 {
-  "ProfileName": "مجموعات المنتجات → ProductCategories",
-  "LegacyTableName": "vw_Migrix_ProductGroups",
-  "ErpEntityName": "ProductCategory",
-  "TemplateId": "ProductCategories",
-  "Description": "توليد Excel اختياري — المنتجات تربط المجموعة عبر groupName",
+  "ProfileName": "مجموعات المنتجات → ProductGroups",
+  "LegacyTableName": "ProductGroups",
+  "SourceTable": "NS_INV_MAIN_GROUP_DETAILS",
+  "SourceQuery": "SELECT g.G_CODE AS code, g.G_A_NAME AS nameAr, g.G_PARENT AS parentCode, g.G_LEVEL AS level FROM dbo.NS_INV_MAIN_GROUP_DETAILS g",
+  "ErpEntityName": "ProductGroup",
+  "TemplateId": "ProductGroups",
+  "Description": "مجموعات المنتجات — اختياري",
   "FieldMappings": [
     { "SourceField": "code", "TargetField": "code", "DataType": "String", "IsRequired": true, "OrdinalPosition": 0 },
     { "SourceField": "nameAr", "TargetField": "nameAr", "DataType": "String", "IsRequired": true, "OrdinalPosition": 1 },

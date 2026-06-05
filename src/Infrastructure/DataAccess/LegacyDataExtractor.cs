@@ -100,13 +100,14 @@ public sealed class LegacyDataExtractor(
     public async Task<IReadOnlyList<Dictionary<string, object>>> ExtractDataAsync(
         ConnectionConfig config, string tableName, int? maxRecords = null,
         int offset = 0, string? orderByClause = null,
+        string? sourceQuery = null,
         IProgress<int>? recordProgress = null,
         CancellationToken ct = default)
     {
         using var connection = dbFactory.CreateConnection(config);
         connection.Open();
 
-        var fullTableName = SqlIdentifierHelper.GetQualifiedTableName(tableName, config.Provider);
+        var fullTableName = BuildFromSource(tableName, sourceQuery, config.Provider);
         var orderBy = BuildOrderByClause(orderByClause, config.Provider);
         string sql;
 
@@ -196,16 +197,62 @@ public sealed class LegacyDataExtractor(
     }
 
     public async Task<long> GetRecordCountAsync(ConnectionConfig config, string tableName,
+        string? sourceQuery = null,
         CancellationToken ct = default)
     {
         using var connection = dbFactory.CreateConnection(config);
         connection.Open();
 
-        var fullName = SqlIdentifierHelper.GetQualifiedTableName(tableName, config.Provider);
-        var sql = $"SELECT COUNT(*) FROM {fullName}";
+        var fromSource = BuildFromSource(tableName, sourceQuery, config.Provider);
+        var sql = $"SELECT COUNT(*) FROM {fromSource}";
 
         var count = await connection.ExecuteScalarAsync<long>(sql);
         return count;
+    }
+
+    public async Task<IReadOnlyList<string>> GetExistingTableNamesAsync(
+        ConnectionConfig config, IReadOnlyList<string> tableNames, CancellationToken ct = default)
+    {
+        if (tableNames.Count == 0)
+            return Array.Empty<string>();
+
+        using var connection = dbFactory.CreateConnection(config);
+        connection.Open();
+
+        var names = tableNames
+            .Where(n => !string.IsNullOrWhiteSpace(n))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (names.Count == 0)
+            return Array.Empty<string>();
+
+        var sql = config.Provider == DatabaseProvider.PostgreSql
+            ? """
+              SELECT table_name AS TableName
+              FROM information_schema.tables
+              WHERE table_type = 'BASE TABLE'
+                AND table_schema NOT IN ('pg_catalog', 'information_schema')
+                AND table_name = ANY(@Names)
+              """
+            : """
+              SELECT TABLE_NAME AS TableName
+              FROM INFORMATION_SCHEMA.TABLES
+              WHERE TABLE_TYPE = 'BASE TABLE'
+                AND TABLE_SCHEMA = 'dbo'
+                AND TABLE_NAME IN @Names
+              """;
+
+        var found = await connection.QueryAsync<string>(sql, new { Names = names });
+        return found.ToList();
+    }
+
+    private static string BuildFromSource(string tableName, string? sourceQuery, DatabaseProvider provider)
+    {
+        if (!string.IsNullOrWhiteSpace(sourceQuery))
+            return $"({sourceQuery.Trim().TrimEnd(';')}) AS migrix_src";
+
+        return SqlIdentifierHelper.GetQualifiedTableName(tableName, provider);
     }
 
     private static async Task<IReadOnlyList<LegacyColumnInfo>> GetColumnInfoAsync(

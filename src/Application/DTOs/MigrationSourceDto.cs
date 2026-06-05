@@ -5,6 +5,8 @@ public sealed record MigrationSourceDto
     public string SourceId { get; init; } = string.Empty;
     public string ProfileName { get; init; } = string.Empty;
     public string ViewName { get; init; } = string.Empty;
+    public string? SourceTable { get; init; }
+    public string? SourceQuery { get; init; }
     public string? TemplateId { get; init; }
     public string ErpEntityName { get; init; } = string.Empty;
     public int ExportOrder { get; init; }

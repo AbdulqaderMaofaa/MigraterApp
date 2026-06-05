@@ -18,13 +18,15 @@ public sealed class MigrationSourceRegistryTests
     }
 
     [Fact]
-    public void GetByViewName_FindsProductsView()
+    public void GetByViewName_FindsProductsSource()
     {
         var sut = new MigrationSourceRegistry(new NullMigrationLogger());
-        var source = sut.GetByViewName("vw_Migrix_Products");
+        var source = sut.GetByViewName("Products");
 
         source.Should().NotBeNull("Products mapping seed must exist");
-        source!.ViewName.Should().Be("vw_Migrix_Products");
+        source!.ViewName.Should().Be("Products");
+        source.SourceTable.Should().Be("NS_INV_ITM_MST");
+        source.SourceQuery.Should().NotBeNullOrWhiteSpace();
         source.TargetColumns.Should().NotBeEmpty();
         source.OrderByClause.Should().Contain("code");
     }

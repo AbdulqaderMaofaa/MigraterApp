@@ -12,6 +12,7 @@ public sealed class DataPreviewViewModel : ViewModelBase
 {
     private readonly IMigrationEngine _engine;
     private readonly IDataExtractor _extractor;
+    private readonly IMigrationSourceRegistry _sourceRegistry;
     private readonly IMigrationLogger _logger;
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialog;
@@ -60,6 +61,7 @@ public sealed class DataPreviewViewModel : ViewModelBase
     public DataPreviewViewModel(
         IMigrationEngine engine,
         IDataExtractor extractor,
+        IMigrationSourceRegistry sourceRegistry,
         IMigrationLogger logger,
         INavigationService navigation,
         IDialogService dialog,
@@ -67,6 +69,7 @@ public sealed class DataPreviewViewModel : ViewModelBase
     {
         _engine = engine;
         _extractor = extractor;
+        _sourceRegistry = sourceRegistry;
         _logger = logger;
         _navigation = navigation;
         _dialog = dialog;
@@ -93,7 +96,8 @@ public sealed class DataPreviewViewModel : ViewModelBase
         try
         {
             TableName = tableName;
-            TotalRowCount = await _extractor.GetRecordCountAsync(config, tableName);
+            var sourceQuery = _sourceRegistry.GetByViewName(tableName)?.SourceQuery;
+            TotalRowCount = await _extractor.GetRecordCountAsync(config, tableName, sourceQuery);
 
             var previewResult = await _engine.PreviewMigrationAsync(_mainVm.CurrentRequest);
             if (previewResult.Status == MigrationStatus.Failed)
@@ -102,7 +106,7 @@ public sealed class DataPreviewViewModel : ViewModelBase
                 return;
             }
 
-            var data = await _extractor.ExtractDataAsync(config, tableName, maxRecords: 20);
+            var data = await _extractor.ExtractDataAsync(config, tableName, maxRecords: 20, sourceQuery: sourceQuery);
             TotalRecords = data.Count;
             PreviewTable = DataTableHelper.ToDataTable(data);
             OnPropertyChanged(nameof(HasPreviewData));

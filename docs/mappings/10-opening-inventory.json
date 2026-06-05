@@ -1,6 +1,8 @@
 {
   "ProfileName": "المخزون الافتتاحي → OpeningInventory",
-  "LegacyTableName": "vw_Migrix_OpeningInventory",
+  "LegacyTableName": "OpeningInventory",
+  "SourceTable": "NS_INV_ITM_WCODE",
+  "SourceQuery": "SELECT s.I_CODE AS productCode, bc.BARCODE AS barcode, s.P_SIZE AS unitSize, s.AVL_QTY AS quantity, s.PRIMARY_COST AS costAmount, w.W_NAME AS storeName FROM dbo.NS_INV_ITM_WCODE s INNER JOIN dbo.NS_INV_WAREHOUSE_DETAILS w ON w.W_CODE = s.W_CODE OUTER APPLY (SELECT TOP 1 bc2.BARCODE FROM dbo.NS_INV_ITM_UNT_BARCODE bc2 WHERE bc2.I_CODE = s.I_CODE AND bc2.ITM_UNT = s.ITM_UNT ORDER BY bc2.BARCODE) bc WHERE s.INACTIVE = 0 AND s.AVL_QTY <> 0",
   "ErpEntityName": "OpeningInventory",
   "TemplateId": "OpeningInventory",
   "Description": "توليد Excel للمخزون الافتتاحي — راجع docs/guids/Opening_Inventory_Import_Instructions.md. storeName يطابق nameAr للمستودع.",

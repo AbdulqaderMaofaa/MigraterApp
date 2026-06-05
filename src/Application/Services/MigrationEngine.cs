@@ -35,12 +35,14 @@ public sealed class MigrationEngine(
         {
             var source = sourceRegistry.GetByViewName(request.LegacyTableName);
             var orderBy = source?.OrderByClause;
+            var sourceQuery = source?.SourceQuery;
 
             var data = await extractor.ExtractDataAsync(
                 request.ConnectionConfig,
                 request.LegacyTableName,
                 maxRecords: 10,
                 orderByClause: orderBy,
+                sourceQuery: sourceQuery,
                 ct: ct);
 
             var profile = await LoadMappingProfileAsync(request, data);
@@ -124,6 +126,7 @@ public sealed class MigrationEngine(
         {
             var source = sourceRegistry.GetByViewName(request.LegacyTableName);
             var orderBy = source?.OrderByClause;
+            var sourceQuery = source?.SourceQuery;
             var targetColumns = source?.TargetColumns.ToList() ?? [];
 
             progress?.Report(new ProgressInfo
@@ -133,7 +136,7 @@ public sealed class MigrationEngine(
             });
 
             var recordCount = await extractor.GetRecordCountAsync(
-                request.ConnectionConfig, request.LegacyTableName, ct);
+                request.ConnectionConfig, request.LegacyTableName, sourceQuery, ct);
 
             var totalRecords = request.MaxRecords.HasValue
                 ? Math.Min(recordCount, request.MaxRecords.Value)
@@ -167,6 +170,7 @@ public sealed class MigrationEngine(
                     maxRecords: batchLimit,
                     offset: offset,
                     orderByClause: orderBy,
+                    sourceQuery: sourceQuery,
                     ct: ct);
 
                 if (rawBatch.Count == 0)
@@ -458,8 +462,14 @@ public sealed class MigrationEngine(
                 .ToList()
             : sourceRegistry.GetSourcesForBulkExport(includeOptionalSources);
 
-        var availableViews = await extractor.GetMigrationViewsAsync(connection,
-            sources.Select(s => s.ViewName).ToList(), ct);
+        var requiredTables = sources
+            .Select(s => s.SourceTable)
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var existingTables = (await extractor.GetExistingTableNamesAsync(connection, requiredTables!, ct))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var items = new List<BulkExportItemResult>();
         var index = 0;
@@ -479,14 +489,17 @@ public sealed class MigrationEngine(
                 StatusMessage = $"Processing {source.ProfileName}..."
             });
 
-            if (!availableViews.Contains(source.ViewName, StringComparer.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(source.SourceTable) ||
+                !existingTables.Contains(source.SourceTable))
             {
                 items.Add(new BulkExportItemResult
                 {
                     ProfileName = source.ProfileName,
                     ViewName = source.ViewName,
                     Status = MigrationStatus.Failed,
-                    ErrorMessage = $"View '{source.ViewName}' not found in database."
+                    ErrorMessage = string.IsNullOrWhiteSpace(source.SourceTable)
+                        ? LocalizedStrings.Get("ErrSourceTableNotConfigured")
+                        : string.Format(LocalizedStrings.Get("ErrLegacyTableNotFound"), source.SourceTable)
                 });
                 continue;
             }

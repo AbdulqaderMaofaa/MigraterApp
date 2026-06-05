@@ -1,6 +1,8 @@
 {
   "ProfileName": "العملاء → Customers",
-  "LegacyTableName": "vw_Migrix_Customers",
+  "LegacyTableName": "Customers",
+  "SourceTable": "NS_AR_CUSTOMER",
+  "SourceQuery": "SELECT c.C_A_NAME AS nameAr, c.C_E_NAME AS nameEn, CAST(N'SA' AS NVARCHAR(2)) AS countryCode, c.C_PHONE AS phone, c.C_TAX_NUMBER AS vatRegistrationNumber, c.C_A_NAME AS vatRegistrationName, c.C_ID_NUMBER AS nationalId, c.CustomerStreetName AS street, c.CustomerAdditionalStreetName AS additionalStreet, c.CustomerBuildingNumber AS buildingNumber, c.CustomerCitySubdivisionName AS district, c.CustomerCityName AS city, c.CustomerPostalZone AS postalCode, c.CustomerCountrySubentity AS region, CASE WHEN c.SELL_LIMIT > 0 THEN N'حد بيع: ' + CAST(c.SELL_LIMIT AS NVARCHAR(50)) ELSE NULL END AS note FROM dbo.NS_AR_CUSTOMER c",
   "ErpEntityName": "Customer",
   "TemplateId": "Customers",
   "Description": "توليد Excel للعملاء — راجع docs/guids/Customers_Import_Instructions.md",

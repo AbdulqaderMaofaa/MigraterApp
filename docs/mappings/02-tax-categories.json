@@ -1,14 +1,16 @@
 {
   "ProfileName": "تصنيفات الضريبة → TaxCategories",
-  "LegacyTableName": "vw_Migrix_TaxCategories",
+  "LegacyTableName": "TaxCategories",
+  "SourceTable": "NS_ADM_VAT_CATEGORY",
+  "SourceQuery": "SELECT v.VAT_CAT_CODE AS code, v.VAT_CAT_LNAME AS nameAr, v.VAT_CAT_FNAME AS nameEn, v.VAT_CAT_RATE AS rate, CASE WHEN v.VAT_CAT_IS_DEFULT = 1 THEN 1 ELSE 0 END AS isDefault FROM dbo.NS_ADM_VAT_CATEGORY v",
   "ErpEntityName": "TaxCategory",
   "TemplateId": "TaxCategories",
-  "Description": "توليد Excel اختياري — المنتجات تربط الضريبة عبر taxCategoryCode و taxCategoryName",
+  "Description": "تصنيفات الضريبة — اختياري",
   "FieldMappings": [
     { "SourceField": "code", "TargetField": "code", "DataType": "String", "IsRequired": true, "OrdinalPosition": 0 },
     { "SourceField": "nameAr", "TargetField": "nameAr", "DataType": "String", "IsRequired": true, "OrdinalPosition": 1 },
     { "SourceField": "nameEn", "TargetField": "nameEn", "DataType": "String", "IsRequired": false, "OrdinalPosition": 2 },
-    { "SourceField": "rate", "TargetField": "rate", "DataType": "Decimal", "IsRequired": false, "OrdinalPosition": 3 },
+    { "SourceField": "rate", "TargetField": "rate", "DataType": "Decimal", "IsRequired": true, "OrdinalPosition": 3 },
     { "SourceField": "isDefault", "TargetField": "isDefault", "DataType": "Boolean", "IsRequired": false, "OrdinalPosition": 4 }
   ]
 }

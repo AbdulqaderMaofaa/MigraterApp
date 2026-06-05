@@ -1,9 +1,11 @@
 {
   "ProfileName": "وحدات القياس → Units",
-  "LegacyTableName": "vw_Migrix_Units",
+  "LegacyTableName": "Units",
+  "SourceTable": "NS_INV_MEASUREMENT",
+  "SourceQuery": "SELECT m.ITM_UNT AS code, m.MEASURE_NAME AS nameAr, CAST(NULL AS NVARCHAR(100)) AS nameEn FROM dbo.NS_INV_MEASUREMENT m",
   "ErpEntityName": "Unit",
   "TemplateId": "Units",
-  "Description": "توليد Excel اختياري — المنتجات تربط الوحدة عبر unitNameAr",
+  "Description": "وحدات القياس — اختياري",
   "FieldMappings": [
     { "SourceField": "code", "TargetField": "code", "DataType": "String", "IsRequired": true, "OrdinalPosition": 0 },
     { "SourceField": "nameAr", "TargetField": "nameAr", "DataType": "String", "IsRequired": true, "OrdinalPosition": 1 },

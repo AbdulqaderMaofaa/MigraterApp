@@ -14,13 +14,14 @@ public sealed class MigrationEngineExcelTests
     public async Task ExecuteMigrationAsync_UsesInlineFieldMappings_WhenProvided()
     {
         var extractor = new Mock<IDataExtractor>();
-        extractor.Setup(e => e.GetRecordCountAsync(It.IsAny<ConnectionConfig>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        extractor.Setup(e => e.GetRecordCountAsync(It.IsAny<ConnectionConfig>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(1L);
         extractor.Setup(e => e.ExtractDataAsync(
                 It.IsAny<ConnectionConfig>(),
                 It.IsAny<string>(),
                 It.IsAny<int?>(),
                 It.IsAny<int>(),
+                It.IsAny<string?>(),
                 It.IsAny<string?>(),
                 It.IsAny<IProgress<int>?>(),
                 It.IsAny<CancellationToken>()))
@@ -63,14 +64,14 @@ public sealed class MigrationEngineExcelTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<string>()))
-            .ReturnsAsync(new Migrix.Domain.Entities.MappingProfile("Auto", "vw_Migrix_Products", "Products", "tpl"));
+            .ReturnsAsync(new Migrix.Domain.Entities.MappingProfile("Auto", "Products", "Products", "tpl"));
 
         var sourceRegistry = new Mock<IMigrationSourceRegistry>();
         sourceRegistry.Setup(r => r.GetByViewName(It.IsAny<string>()))
             .Returns(new MigrationSourceDto
             {
                 SourceId = "products",
-                ViewName = "vw_Migrix_Products",
+                ViewName = "Products",
                 TargetColumns = ["Code", "Name"]
             });
 
@@ -101,7 +102,7 @@ public sealed class MigrationEngineExcelTests
                 Database = "Legacy",
                 Provider = DatabaseProvider.SqlServer
             },
-            LegacyTableName = "vw_Migrix_Products",
+            LegacyTableName = "Products",
             ErpEntityName = "Products",
             ExportMode = ExportMode.LocalFile,
             OutputDirectory = Path.GetTempPath(),

@@ -1,6 +1,8 @@
 {
   "ProfileName": "الفروع (مرجع يدوي) → Branches",
-  "LegacyTableName": "vw_Migrix_Branches",
+  "LegacyTableName": "Branches",
+  "SourceTable": "NS_ADM_S_BRN",
+  "SourceQuery": "SELECT b.BRN_NO AS code, b.BRN_LNAME AS nameAr, b.BRN_F_NAME AS nameEn, b.BRN_PHONE_1 AS phone, b.BRN_L_ADDRESS AS addressAr, b.Tax_Number AS taxNumber FROM dbo.NS_ADM_S_BRN b",
   "ErpEntityName": "Branch",
   "TemplateId": "",
   "Description": "توليد Excel للفروع للإدخال اليدوي — لا قالب BulkDataType",

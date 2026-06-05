@@ -10,11 +10,15 @@ public interface IDataExtractor
         CancellationToken ct = default);
     Task<IReadOnlyList<string>> GetMigrationViewsAsync(ConnectionConfig config,
         IReadOnlyList<string>? allowedViews = null, CancellationToken ct = default);
+    Task<IReadOnlyList<string>> GetExistingTableNamesAsync(ConnectionConfig config,
+        IReadOnlyList<string> tableNames, CancellationToken ct = default);
     Task<IReadOnlyList<Dictionary<string, object>>> ExtractDataAsync(ConnectionConfig config,
         string tableName, int? maxRecords = null, int offset = 0,
         string? orderByClause = null,
+        string? sourceQuery = null,
         IProgress<int>? recordProgress = null, CancellationToken ct = default);
     Task<long> GetRecordCountAsync(ConnectionConfig config, string tableName,
+        string? sourceQuery = null,
         CancellationToken ct = default);
     Task<bool> TestConnectionAsync(ConnectionConfig config, CancellationToken ct = default);
     Task<IReadOnlyList<string>> GetAvailableServersAsync(DatabaseProvider provider = DatabaseProvider.SqlServer, CancellationToken ct = default);

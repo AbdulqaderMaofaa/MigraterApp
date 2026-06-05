@@ -1,6 +1,8 @@
 {
   "ProfileName": "الموردين → Vendors",
-  "LegacyTableName": "vw_Migrix_Vendors",
+  "LegacyTableName": "Vendors",
+  "SourceTable": "NS_AP_V_DETAILS",
+  "SourceQuery": "SELECT v.V_A_NAME AS nameAr, v.V_E_NAME AS nameEn, CAST(N'SA' AS NVARCHAR(2)) AS countryCode, v.V_PHONE AS phone, v.V_TAX_CODE AS vatRegistrationNumber, v.V_A_NAME AS vatRegistrationName, v.VendorStreetName AS street, v.VendorAdditionalStreetName AS additionalStreet, v.VendorBuildingNumber AS buildingNumber, v.VendorCitySubdivisionName AS district, v.VendorCityName AS city, v.VendorPostalZone AS postalCode, v.VendorCountrySubentity AS region, CASE WHEN v.INACTIVE_PUR = 1 THEN N'غير نشط للشراء' ELSE NULL END AS note FROM dbo.NS_AP_V_DETAILS v",
   "ErpEntityName": "Vendor",
   "TemplateId": "Vendors",
   "Description": "توليد Excel للموردين — راجع docs/guids/Vendors_Import_Instructions.md",
