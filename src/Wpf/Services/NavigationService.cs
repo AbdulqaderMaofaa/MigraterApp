@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using Migrix.Shared.Localization;
 using Migrix.Wpf.Views;
 
 namespace Migrix.Wpf.Services;
@@ -22,7 +23,7 @@ public sealed class NavigationService : INavigationService
     {
         EnsureHost();
         if (!_pages.TryGetValue(page, out var factory))
-            throw new KeyNotFoundException($"Page '{page}' is not registered.");
+            throw new KeyNotFoundException(LocalizedStrings.Format("ErrPageNotRegistered", page));
 
         _host!.Content = factory();
         NavigationChanged?.Invoke(page);
@@ -32,7 +33,7 @@ public sealed class NavigationService : INavigationService
     {
         EnsureHost();
         if (!_views.TryGetValue(typeof(TView), out var factory))
-            throw new KeyNotFoundException($"View '{typeof(TView).Name}' is not registered.");
+            throw new KeyNotFoundException(LocalizedStrings.Format("ErrViewNotRegistered", typeof(TView).Name));
 
         _host!.Content = factory();
     }
@@ -41,7 +42,7 @@ public sealed class NavigationService : INavigationService
     {
         EnsureHost();
         if (!_views.TryGetValue(viewType, out var factory))
-            throw new KeyNotFoundException($"View '{viewType.Name}' is not registered.");
+            throw new KeyNotFoundException(LocalizedStrings.Format("ErrViewNotRegistered", viewType.Name));
 
         _host!.Content = factory();
     }
@@ -49,7 +50,7 @@ public sealed class NavigationService : INavigationService
     private void EnsureHost()
     {
         if (_host == null)
-            throw new InvalidOperationException("Navigation host not initialized.");
+            throw new InvalidOperationException(LocalizedStrings.Get("ErrNavigationNotInitialized"));
     }
 
     public static AppPage? ToAppPage(Type viewType) => viewType.Name switch

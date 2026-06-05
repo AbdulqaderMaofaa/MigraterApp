@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
+using Migrix.Shared.Localization;
 using Migrix.Domain.Entities;
 using Migrix.Domain.Enums;
 using Migrix.Shared.Json;
@@ -33,7 +34,7 @@ public sealed class MappingConfigurationService : IMappingConfigurationService
     {
         var profile = _profiles.FirstOrDefault(p => p.Id == id);
         if (profile == null)
-            throw new KeyNotFoundException($"Mapping profile '{id}' not found.");
+            throw new KeyNotFoundException(LocalizedStrings.Format("ErrMappingProfileNotFound", id));
         return Task.FromResult(profile);
     }
 
@@ -71,7 +72,7 @@ public sealed class MappingConfigurationService : IMappingConfigurationService
     {
         var index = _profiles.FindIndex(p => p.Id == profile.Id);
         if (index < 0)
-            throw new KeyNotFoundException($"Mapping profile '{profile.Id}' not found.");
+            throw new KeyNotFoundException(LocalizedStrings.Format("ErrMappingProfileNotFound", profile.Id));
         _profiles[index] = profile;
         SaveProfileToDisk(profile);
         return Task.CompletedTask;

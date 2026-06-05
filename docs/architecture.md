@@ -301,3 +301,4 @@ Body: { "file": <xlsx>, "templateId": "cust-import-v2" }
 | CI | GitHub Actions (`.github/workflows/ci.yml`) |
 | Serialization | System.Text.Json (`MigrixJsonOptions`) |
 | Job store | SQLite via `MigrationJobRepository` |
+| Localization | `Migrix.Shared.Localization.LocalizedStrings` (ar/en); WPF `LocalizationService` delegates to it |

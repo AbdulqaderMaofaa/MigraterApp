@@ -3,6 +3,7 @@ using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
 using Migrix.Domain.Enums;
 using Migrix.Shared.Json;
+using Migrix.Shared.Localization;
 
 namespace Migrix.Infrastructure.Repositories;
 
@@ -28,7 +29,7 @@ public sealed class MigrationJobRepository : IMigrationJobRepository
         lock (_lock)
         {
             var job = _jobs.FirstOrDefault(j => j.Id == id)
-                ?? throw new KeyNotFoundException($"Migration job '{id}' was not found.");
+                ?? throw new KeyNotFoundException(LocalizedStrings.Format("ErrMigrationJobNotFound", id));
             return Task.FromResult(job);
         }
     }

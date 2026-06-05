@@ -68,7 +68,7 @@ public sealed class TemplateSelectionViewModel : ViewModelBase
     public async Task RefreshTemplatesAsync()
     {
         IsBusy = true;
-        StatusMessage = "Loading templates...";
+        StatusMessage = LocalizationService.Instance["MsgLoadingTemplates"];
 
         try
         {
@@ -78,12 +78,12 @@ public sealed class TemplateSelectionViewModel : ViewModelBase
             foreach (var t in templates)
                 AvailableTemplates.Add(t);
 
-            StatusMessage = $"Loaded {templates.Count} templates.";
+            StatusMessage = string.Format(LocalizationService.Instance["MsgTemplatesLoaded"], templates.Count);
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Error: {ex.Message}";
-            _dialog.ShowError($"Failed to load templates: {ex.Message}");
+            StatusMessage = string.Format(LocalizationService.Instance["ErrGeneric"], ex.Message);
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrLoadTemplatesFailed"], ex.Message));
         }
         finally
         {
@@ -95,23 +95,24 @@ public sealed class TemplateSelectionViewModel : ViewModelBase
     {
         if (SelectedTemplate == null)
         {
-            _dialog.ShowWarning("Please select a template first.");
+            _dialog.ShowWarning(LocalizationService.Instance["WarnSelectTemplateFirst"]);
             return;
         }
 
         IsBusy = true;
-        StatusMessage = $"Downloading '{SelectedTemplate.Name}'...";
+        StatusMessage = string.Format(LocalizationService.Instance["MsgDownloadingTemplateStatus"], SelectedTemplate.Name);
 
         try
         {
             var data = await _templateService.DownloadTemplateAsync(SelectedTemplate.Id);
             _mainVm.CurrentRequest.TemplateId = SelectedTemplate.Id;
             TemplateDownloaded = true;
-            StatusMessage = $"Template '{SelectedTemplate.Name}' downloaded ({data.Length / 1024} KB).";
+            StatusMessage = string.Format(LocalizationService.Instance["MsgTemplateDownloaded"],
+                SelectedTemplate.Name, data.Length / 1024);
         }
         catch (Exception ex)
         {
-            _dialog.ShowError($"Download failed: {ex.Message}");
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrDownloadFailed"], ex.Message));
         }
         finally
         {
@@ -125,7 +126,7 @@ public sealed class TemplateSelectionViewModel : ViewModelBase
         if (path != null)
         {
             TemplateDownloaded = true;
-            StatusMessage = $"Template loaded from: {path}";
+            StatusMessage = string.Format(LocalizationService.Instance["MsgTemplateLoadedFrom"], path);
         }
     }
 

@@ -169,23 +169,23 @@ public sealed class ExportOptionsViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(ErpUser))
         {
-            _dialog.ShowWarning("يرجى إدخال البريد الإلكتروني لنظام Yusr");
+            _dialog.ShowWarning(LocalizationService.Instance["EoEmailRequired"]);
             return;
         }
         if (string.IsNullOrWhiteSpace(ErpPassword))
         {
-            _dialog.ShowWarning("يرجى إدخال كلمة المرور لنظام Yusr");
+            _dialog.ShowWarning(LocalizationService.Instance["EoPasswordRequired"]);
             return;
         }
 
         IsSigningIn = true;
-        StatusMessage = "جارٍ تسجيل الدخول إلى Yusr...";
+        StatusMessage = LocalizationService.Instance["EoSigningIn"];
 
         try
         {
             await _erpAuth.SignInAsync(ErpUser, ErpPassword);
             IsAuthenticated = true;
-            StatusMessage = "تم تسجيل الدخول إلى Yusr بنجاح";
+            StatusMessage = LocalizationService.Instance["EoSignInSuccess"];
 
             var s = _settings.Current;
             s.ErpUserIdentifier = ErpUser;
@@ -196,8 +196,8 @@ public sealed class ExportOptionsViewModel : ViewModelBase
         catch (Exception ex)
         {
             IsAuthenticated = false;
-            _dialog.ShowError($"فشل تسجيل الدخول إلى Yusr: {ex.Message}");
-            StatusMessage = "فشل تسجيل الدخول";
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrEoSignInFailed"], ex.Message));
+            StatusMessage = LocalizationService.Instance["EoSignInFailedStatus"];
         }
         finally
         {
@@ -209,7 +209,7 @@ public sealed class ExportOptionsViewModel : ViewModelBase
     {
         await _erpAuth.SignOutAsync();
         IsAuthenticated = false;
-        StatusMessage = "تم تسجيل الخروج من Yusr";
+        StatusMessage = LocalizationService.Instance["EoSignedOut"];
     }
 
     private void BrowseOutput()
@@ -246,7 +246,7 @@ public sealed class ExportOptionsViewModel : ViewModelBase
 
         if ((IsApiUpload || IsBoth) && !IsAuthenticated)
         {
-            _dialog.ShowWarning("يرجى تسجيل الدخول إلى Yusr أولاً قبل رفع البيانات.");
+            _dialog.ShowWarning(LocalizationService.Instance["WarnEoSignInBeforeUpload"]);
             return;
         }
 

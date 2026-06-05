@@ -77,11 +77,11 @@ public sealed class StorageSettingsViewModel : ViewModelBase
             OnPropertyChanged(nameof(CurrentLocation));
             OnPropertyChanged(nameof(IsDefaultLocation));
             OnPropertyChanged(nameof(LocationType));
-            StatusMessage = "Storage information refreshed.";
+            StatusMessage = LocalizationService.Instance["MsgStorageRefreshed"];
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Error: {ex.Message}";
+            StatusMessage = string.Format(LocalizationService.Instance["ErrGeneric"], ex.Message);
         }
         finally
         {
@@ -105,31 +105,31 @@ public sealed class StorageSettingsViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(CustomPath))
         {
-            _dialog.ShowWarning("Please enter a valid path.");
+            _dialog.ShowWarning(LocalizationService.Instance["WarnEnterValidPath"]);
             return;
         }
 
         if (CustomPath.Equals(_storage.BasePath, StringComparison.OrdinalIgnoreCase))
         {
-            StatusMessage = "Already using this location.";
+            StatusMessage = LocalizationService.Instance["MsgAlreadyUsingLocation"];
             return;
         }
 
         try
         {
             IsBusy = true;
-            StatusMessage = "Migrating data to new location...";
+            StatusMessage = LocalizationService.Instance["MsgMigratingData"];
             await _storage.ChangeLocationAsync(CustomPath);
             await RefreshAsync();
-            _dialog.ShowInfo("Storage location changed successfully.\nAll data has been migrated.");
+            _dialog.ShowInfo(LocalizationService.Instance["InfoStorageChanged"]);
         }
         catch (UnauthorizedAccessException)
         {
-            _dialog.ShowError("Cannot write to the selected location. Check permissions.");
+            _dialog.ShowError(LocalizationService.Instance["ErrStorageWritePermission"]);
         }
         catch (Exception ex)
         {
-            _dialog.ShowError($"Failed to change location: {ex.Message}");
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrChangeLocationFailed"], ex.Message));
         }
         finally
         {
@@ -141,25 +141,24 @@ public sealed class StorageSettingsViewModel : ViewModelBase
     {
         if (_storage.IsDefaultLocation)
         {
-            _dialog.ShowInfo("Already using the default location.");
+            _dialog.ShowInfo(LocalizationService.Instance["InfoAlreadyDefaultLocation"]);
             return;
         }
 
-        var confirmed = _dialog.ShowConfirm(
-            "Reset storage to default location?\nAll data will be migrated.");
+        var confirmed = _dialog.ShowConfirm(LocalizationService.Instance["ConfirmResetStorage"]);
         if (!confirmed) return;
 
         try
         {
             IsBusy = true;
-            StatusMessage = "Resetting to default location...";
+            StatusMessage = LocalizationService.Instance["MsgResettingDefault"];
             await _storage.ResetToDefaultAsync();
             await RefreshAsync();
-            _dialog.ShowInfo("Storage has been reset to default location.");
+            _dialog.ShowInfo(LocalizationService.Instance["InfoStorageReset"]);
         }
         catch (Exception ex)
         {
-            _dialog.ShowError($"Failed to reset: {ex.Message}");
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrResetFailed"], ex.Message));
         }
         finally
         {
@@ -175,13 +174,13 @@ public sealed class StorageSettingsViewModel : ViewModelBase
         try
         {
             IsBusy = true;
-            StatusMessage = "Creating backup...";
+            StatusMessage = LocalizationService.Instance["MsgCreatingBackup"];
             await _storage.CreateBackupAsync(path);
-            _dialog.ShowInfo($"Backup created successfully:\n{path}");
+            _dialog.ShowInfo(string.Format(LocalizationService.Instance["InfoBackupCreated"], path));
         }
         catch (Exception ex)
         {
-            _dialog.ShowError($"Backup failed: {ex.Message}");
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrBackupFailed"], ex.Message));
         }
         finally
         {
@@ -194,21 +193,20 @@ public sealed class StorageSettingsViewModel : ViewModelBase
         var path = _dialog.ShowOpenFileDialog("ZIP Files (*.zip)|*.zip");
         if (path == null) return;
 
-        var confirmed = _dialog.ShowConfirm(
-            "Restore backup?\nCurrent data will be replaced.");
+        var confirmed = _dialog.ShowConfirm(LocalizationService.Instance["ConfirmRestoreBackup"]);
         if (!confirmed) return;
 
         try
         {
             IsBusy = true;
-            StatusMessage = "Restoring backup...";
+            StatusMessage = LocalizationService.Instance["MsgRestoringBackup"];
             await _storage.RestoreBackupAsync(path);
             await RefreshAsync();
-            _dialog.ShowInfo("Backup restored successfully.");
+            _dialog.ShowInfo(LocalizationService.Instance["InfoBackupRestored"]);
         }
         catch (Exception ex)
         {
-            _dialog.ShowError($"Restore failed: {ex.Message}");
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrRestoreFailed"], ex.Message));
         }
         finally
         {

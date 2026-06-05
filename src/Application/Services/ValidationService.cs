@@ -1,6 +1,7 @@
 using System.Globalization;
 using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
+using Migrix.Shared.Localization;
 
 namespace Migrix.Application.Services;
 
@@ -20,7 +21,7 @@ public sealed class ValidationService : IValidationService
                 errors.Add(new ValidationError
                 {
                     Field = mapping.SourceField,
-                    Message = $"Required field '{mapping.SourceField}' is missing or empty.",
+                    Message = LocalizedStrings.Format("ErrRequiredFieldMissing", mapping.SourceField),
                     Severity = ValidationSeverity.Error
                 });
                 continue;
@@ -95,7 +96,7 @@ public sealed class ValidationService : IValidationService
             return new ValidationError
             {
                 Field = mapping.SourceField,
-                Message = $"Value '{value}' is not a valid {mapping.DataType}.",
+                Message = LocalizedStrings.Format("ErrInvalidFieldType", value, mapping.DataType),
                 Severity = ValidationSeverity.Error
             };
         }

@@ -76,7 +76,9 @@ public sealed class SettingsViewModel : ViewModelBase
         set => SetProperty(ref _isTesting, value);
     }
 
-    public string AuthStatusText => IsAuthenticated ? "متصل" : "غير متصل";
+    public string AuthStatusText => IsAuthenticated
+        ? LocalizationService.Instance["StAuthConnected"]
+        : LocalizationService.Instance["StAuthDisconnected"];
     public string AuthStatusColor => IsAuthenticated ? "#388E3C" : "#F57C00";
 
     public ICommand SaveCommand { get; }
@@ -102,7 +104,7 @@ public sealed class SettingsViewModel : ViewModelBase
     private async Task SaveAsync()
     {
         IsBusy = true;
-        StatusMessage = "جارٍ حفظ الإعدادات...";
+        StatusMessage = LocalizationService.Instance["StSavingSettings"];
 
         try
         {
@@ -113,13 +115,13 @@ public sealed class SettingsViewModel : ViewModelBase
             s.LastOutputDirectory = DefaultOutputDir;
             await _settings.SaveAsync();
 
-            StatusMessage = "تم حفظ الإعدادات بنجاح";
-            _dialog.ShowInfo("تم حفظ الإعدادات بنجاح");
+            StatusMessage = LocalizationService.Instance["StSettingsSaved"];
+            _dialog.ShowInfo(LocalizationService.Instance["StSettingsSaved"]);
         }
         catch (Exception ex)
         {
             StatusMessage = $"خطأ في الحفظ: {ex.Message}";
-            _dialog.ShowError($"فشل حفظ الإعدادات: {ex.Message}");
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrStSaveFailed"], ex.Message));
         }
         finally
         {
@@ -131,17 +133,17 @@ public sealed class SettingsViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(ApiUrl))
         {
-            _dialog.ShowWarning("يرجى إدخال رابط API");
+            _dialog.ShowWarning(LocalizationService.Instance["WarnStApiUrlRequired"]);
             return;
         }
         if (string.IsNullOrWhiteSpace(ErpUser) || string.IsNullOrWhiteSpace(ErpPassword))
         {
-            _dialog.ShowWarning("يرجى إدخال البريد الإلكتروني وكلمة المرور");
+            _dialog.ShowWarning(LocalizationService.Instance["WarnStCredentialsRequired"]);
             return;
         }
 
         IsTesting = true;
-        StatusMessage = "جارٍ اختبار الاتصال...";
+        StatusMessage = LocalizationService.Instance["TestingConnection"];
 
         try
         {
@@ -150,14 +152,14 @@ public sealed class SettingsViewModel : ViewModelBase
             catch
             {
                 IsAuthenticated = false;
-                StatusMessage = "فشل الاتصال";
-                _dialog.ShowError("فشل الاتصال بنظام Yusr. تحقق من الرابط وبيانات الدخول.");
+                StatusMessage = LocalizationService.Instance["StConnectionFailedStatus"];
+                _dialog.ShowError(LocalizationService.Instance["ErrStConnectionFailed"]);
                 return;
             }
 
             IsAuthenticated = true;
-            StatusMessage = "تم الاتصال بنجاح";
-            _dialog.ShowInfo("تم الاتصال بنظام Yusr بنجاح");
+            StatusMessage = LocalizationService.Instance["StConnectionSuccess"];
+            _dialog.ShowInfo(LocalizationService.Instance["StConnectionSuccess"]);
 
             var s = _settings.Current;
             s.ErpApiBaseUrl = ApiUrl;
@@ -168,7 +170,7 @@ public sealed class SettingsViewModel : ViewModelBase
         catch (Exception ex)
         {
             IsAuthenticated = false;
-            StatusMessage = $"فشل الاتصال: {ex.Message}";
+            StatusMessage = string.Format(LocalizationService.Instance["ErrDsConnectionFailed"], ex.Message);
         }
         finally
         {

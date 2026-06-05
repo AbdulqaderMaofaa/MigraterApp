@@ -4,6 +4,7 @@ using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
 using Migrix.Domain.Entities;
 using Migrix.Domain.Enums;
+using Migrix.Shared.Localization;
 
 namespace Migrix.Application.Services;
 
@@ -48,7 +49,7 @@ public sealed class MigrationEngine(
                     JobId = Guid.NewGuid(),
                     JobName = request.JobName,
                     Status = MigrationStatus.Failed,
-                    ErrorMessage = $"Preview validation failed with {totalErrors} error(s).",
+                    ErrorMessage = LocalizedStrings.Format("ErrPreviewValidationFailed", totalErrors),
                     TotalRecords = data.Count,
                     FailedRecords = totalErrors,
                     StartedAt = DateTime.UtcNow,
@@ -101,7 +102,7 @@ public sealed class MigrationEngine(
             progress?.Report(new ProgressInfo
             {
                 Stage = "Extracting", Current = 0, Total = 1,
-                StatusMessage = $"Connecting to legacy database {request.ConnectionConfig.Server}..."
+                StatusMessage = LocalizedStrings.Format("MsgConnectingLegacy", request.ConnectionConfig.Server)
             });
 
             var recordCount = await extractor.GetRecordCountAsync(
@@ -130,7 +131,7 @@ public sealed class MigrationEngine(
                     Stage = "Extracting",
                     Current = extracted,
                     Total = (int)totalRecords,
-                    StatusMessage = $"Extracting batch at offset {offset}..."
+                    StatusMessage = LocalizedStrings.Format("MsgExtractingBatch", offset)
                 });
 
                 var rawBatch = await extractor.ExtractDataAsync(
@@ -152,7 +153,7 @@ public sealed class MigrationEngine(
                     Stage = "Validating",
                     Current = extracted,
                     Total = (int)totalRecords,
-                    StatusMessage = "Validating extracted batch..."
+                    StatusMessage = LocalizedStrings.Get("MsgValidatingBatch")
                 });
 
                 var validationResults = validator.ValidateDataset(rawBatch, fieldMappings);
@@ -183,7 +184,7 @@ public sealed class MigrationEngine(
                         TotalRecords = extracted + rawBatch.Count,
                         ProcessedRecords = transformedData.Count,
                         FailedRecords = failedCount,
-                        ErrorMessage = $"Validation failed with {totalErrors} error(s). Migration aborted.",
+                        ErrorMessage = LocalizedStrings.Format("ErrValidationAborted", totalErrors),
                         StartedAt = startedAt,
                         CompletedAt = DateTime.UtcNow
                     };
@@ -197,7 +198,7 @@ public sealed class MigrationEngine(
                     Stage = "Transforming",
                     Current = extracted,
                     Total = (int)totalRecords,
-                    StatusMessage = "Transforming batch..."
+                    StatusMessage = LocalizedStrings.Get("MsgTransformingBatch")
                 });
 
                 var transformedBatch = transformer.Transform(rawBatch, profile!);
@@ -217,7 +218,7 @@ public sealed class MigrationEngine(
                     Stage = "Populating Excel",
                     Current = current,
                     Total = transformedData.Count,
-                    StatusMessage = $"Writing row {current} of {transformedData.Count}...",
+                    StatusMessage = LocalizedStrings.Format("MsgWritingRow", current, transformedData.Count),
                     Elapsed = DateTime.UtcNow - startedAt
                 });
             });
@@ -236,7 +237,7 @@ public sealed class MigrationEngine(
                             Stage = "Populating Excel",
                             Current = 0,
                             Total = 1,
-                            StatusMessage = $"Downloading template '{request.TemplateId}'..."
+                            StatusMessage = LocalizedStrings.Format("MsgDownloadingTemplate", request.TemplateId ?? string.Empty)
                         });
 
                         var templateData = await templateService.DownloadTemplateAsync(request.TemplateId!, ct);
@@ -253,7 +254,7 @@ public sealed class MigrationEngine(
                             Stage = "Populating Excel",
                             Current = 0,
                             Total = 1,
-                            StatusMessage = "Generating Excel from scratch..."
+                            StatusMessage = LocalizedStrings.Get("MsgGeneratingExcel")
                         });
 
                         await populator.GenerateExcelFromScratchAsync(outStream, transformedData,
@@ -275,7 +276,7 @@ public sealed class MigrationEngine(
                         Stage = "Exporting",
                         Current = 1,
                         Total = 1,
-                        StatusMessage = "Saving Excel file locally..."
+                        StatusMessage = LocalizedStrings.Get("MsgSavingExcel")
                     });
 
                     var fileName = $"{request.ErpEntityName}_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
@@ -291,7 +292,7 @@ public sealed class MigrationEngine(
                         Stage = "Uploading",
                         Current = 0,
                         Total = 1,
-                        StatusMessage = "Uploading to ERP API..."
+                        StatusMessage = LocalizedStrings.Get("MsgUploadingApi")
                     });
 
                     var uploadProgress = new Progress<double>(pct =>
@@ -302,7 +303,7 @@ public sealed class MigrationEngine(
                             Stage = "Uploading",
                             Current = (int)clamped,
                             Total = 100,
-                            StatusMessage = $"Uploading: {clamped:F0}%..."
+                            StatusMessage = LocalizedStrings.Format("MsgUploadProgress", clamped.ToString("F0"))
                         });
                     });
 
@@ -323,7 +324,7 @@ public sealed class MigrationEngine(
                     FailedRecords = failedCount,
                     OutputFilePath = localPath,
                     FileUploaded = uploaded,
-                    ErrorMessage = status == MigrationStatus.Failed ? "API upload failed." : null,
+                    ErrorMessage = status == MigrationStatus.Failed ? LocalizedStrings.Get("ErrApiUploadFailed") : null,
                     StartedAt = startedAt,
                     CompletedAt = DateTime.UtcNow
                 };
@@ -338,10 +339,10 @@ public sealed class MigrationEngine(
                     Total = 1,
                     StatusMessage = status switch
                     {
-                        MigrationStatus.Completed => "Migration completed successfully.",
-                        MigrationStatus.PartiallyCompleted => $"Migration completed with {totalErrors} validation issue(s).",
-                        MigrationStatus.Failed => "Migration failed during API upload.",
-                        _ => "Migration finished."
+                        MigrationStatus.Completed => LocalizedStrings.Get("MsgMigrationCompleted"),
+                        MigrationStatus.PartiallyCompleted => LocalizedStrings.Format("MsgMigrationPartial", totalErrors),
+                        MigrationStatus.Failed => LocalizedStrings.Get("MsgMigrationFailedUpload"),
+                        _ => LocalizedStrings.Get("MsgMigrationFinished")
                     }
                 });
 

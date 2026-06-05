@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Migrix.Domain.Enums;
+using Migrix.Shared.Localization;
 
 namespace Migrix.Shared.Helpers;
 
@@ -10,7 +11,7 @@ public static partial class SqlIdentifierHelper
     public static string GetQualifiedTableName(string tableName, DatabaseProvider provider)
     {
         if (string.IsNullOrWhiteSpace(tableName))
-            throw new ArgumentException("Table name is required.", nameof(tableName));
+            throw new ArgumentException(LocalizedStrings.Get("ErrTableNameRequired"), nameof(tableName));
 
         if (tableName.Contains('.'))
         {
@@ -27,7 +28,7 @@ public static partial class SqlIdentifierHelper
     public static string QuoteIdentifier(string identifier, DatabaseProvider provider)
     {
         if (!SafeIdentifier.IsMatch(identifier))
-            throw new ArgumentException($"Invalid SQL identifier: '{identifier}'.", nameof(identifier));
+            throw new ArgumentException(LocalizedStrings.Format("ErrInvalidSqlIdentifier", identifier), nameof(identifier));
 
         return provider == DatabaseProvider.PostgreSql
             ? $"\"{identifier}\""

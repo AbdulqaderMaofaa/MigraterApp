@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using System.Windows;
 using Migrix.Application.Interfaces;
+using Migrix.Shared.Localization;
 
 namespace Migrix.Wpf.Services;
 
@@ -19,7 +20,8 @@ public sealed class GlobalExceptionHandler
         _logger?.LogError($"Command error: {ex.Message}", nameof(GlobalExceptionHandler), ex.ToString());
         try
         {
-            MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, LocalizedStrings.Get("DialogError"),
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
         catch (Exception notifyEx)
         {
@@ -51,7 +53,8 @@ public sealed class GlobalExceptionHandler
             // Attempt a simple user notification without throwing
             try
             {
-                MessageBox.Show($"An unexpected error occurred: {e.Exception.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(LocalizedStrings.Format("ErrUnexpectedError", e.Exception.Message),
+                    LocalizedStrings.Get("DialogError"), MessageBoxButton.OK, MessageBoxImage.Error);
             }
             catch { }
 

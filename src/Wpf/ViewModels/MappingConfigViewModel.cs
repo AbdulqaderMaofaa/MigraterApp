@@ -149,7 +149,7 @@ public sealed class MappingConfigViewModel : ViewModelBase
             });
         }
 
-        StatusMessage = $"Loaded {schema.Columns.Count} columns from '{tableName}'.";
+        StatusMessage = string.Format(LocalizationService.Instance["MsgLoadedColumns"], schema.Columns.Count, tableName);
         _ = CheckForSuggestionsAsync(tableName);
     }
 
@@ -184,12 +184,12 @@ public sealed class MappingConfigViewModel : ViewModelBase
     {
         if (FieldMappings.Count == 0)
         {
-            _dialog.ShowWarning("No source columns loaded. Go back and select a table first.");
+            _dialog.ShowWarning(LocalizationService.Instance["WarnNoSourceColumns"]);
             return Task.CompletedTask;
         }
 
         IsBusy = true;
-        StatusMessage = "Auto-mapping fields...";
+        StatusMessage = LocalizationService.Instance["MsgAutoMapping"];
 
         try
         {
@@ -199,11 +199,11 @@ public sealed class MappingConfigViewModel : ViewModelBase
             foreach (var mapping in FieldMappings)
                 mapping.TargetField = SuggestTargetField(mapping.SourceField);
 
-            StatusMessage = $"Auto-mapped {FieldMappings.Count} fields.";
+            StatusMessage = string.Format(LocalizationService.Instance["MsgAutoMappedCount"], FieldMappings.Count);
         }
         catch (Exception ex)
         {
-            _dialog.ShowError($"Auto-map failed: {ex.Message}");
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrAutoMapFailed"], ex.Message));
         }
         finally
         {
@@ -313,7 +313,7 @@ public sealed class MappingConfigViewModel : ViewModelBase
         NewSourceField = "";
         NewTargetField = "";
         ShowNewMappingForm = false;
-        StatusMessage = $"Added mapping: {source} → {target}";
+        StatusMessage = string.Format(LocalizationService.Instance["MsgAddedMapping"], source, target);
     }
 
     private void CancelAddMapping()
@@ -338,14 +338,14 @@ public sealed class MappingConfigViewModel : ViewModelBase
             FieldMappings.Add(mapping);
 
         SuggestionAvailable = false;
-        StatusMessage = $"Loaded profile '{_suggestedProfile.ProfileName}'.";
+        StatusMessage = string.Format(LocalizationService.Instance["MsgLoadedProfileName"], _suggestedProfile.ProfileName);
     }
 
     private void IgnoreSuggestion()
     {
         SuggestionAvailable = false;
         _suggestedProfile = null!;
-        StatusMessage = "Suggestion ignored. You can save a new profile.";
+        StatusMessage = LocalizationService.Instance["MsgSuggestionIgnored"];
     }
 
     private async Task LoadProfilesAsync()
@@ -357,11 +357,11 @@ public sealed class MappingConfigViewModel : ViewModelBase
 
             if (names.Count == 0)
             {
-                _dialog.ShowInfo("No saved profiles found.");
+                _dialog.ShowInfo(LocalizationService.Instance["InfoNoSavedProfiles"]);
                 return;
             }
 
-            var chosen = _dialog.ShowSelection("Select a profile:", names);
+            var chosen = _dialog.ShowSelection(LocalizationService.Instance["PromptSelectProfile"], names);
             if (chosen == null) return;
 
             var profile = profiles.First(p => p.Name == chosen);
@@ -378,11 +378,11 @@ public sealed class MappingConfigViewModel : ViewModelBase
                     OrdinalPosition = r.OrdinalPosition
                 });
 
-            StatusMessage = $"Loaded profile '{chosen}'.";
+            StatusMessage = string.Format(LocalizationService.Instance["MsgLoadedProfileName"], chosen);
         }
         catch (Exception ex)
         {
-            _dialog.ShowError($"Failed to load profiles: {ex.Message}");
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrLoadProfilesFailed"], ex.Message));
         }
     }
 
@@ -390,7 +390,8 @@ public sealed class MappingConfigViewModel : ViewModelBase
     {
         try
         {
-            var name = _dialog.ShowInput("Enter profile name:", $"{SourceTableName} Mapping");
+            var name = _dialog.ShowInput(LocalizationService.Instance["PromptProfileName"],
+                $"{SourceTableName}{LocalizationService.Instance["DefaultProfileNameSuffix"]}");
             if (string.IsNullOrWhiteSpace(name)) return;
 
             var config = new MappingConfigurationDto
@@ -403,11 +404,11 @@ public sealed class MappingConfigViewModel : ViewModelBase
             };
 
             await _mappingService.CreateProfileAsync(config);
-            _dialog.ShowInfo($"Profile '{name}' saved.");
+            _dialog.ShowInfo(string.Format(LocalizationService.Instance["InfoProfileSaved"], name));
         }
         catch (Exception ex)
         {
-            _dialog.ShowError($"Failed to save profile: {ex.Message}");
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrSaveProfileFailed"], ex.Message));
         }
     }
 

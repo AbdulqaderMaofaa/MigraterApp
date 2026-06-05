@@ -177,7 +177,7 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
 
     private async Task DiscoverServersAsync()
     {
-        StatusMessage = "جارٍ اكتشاف السيرفرات...";
+        StatusMessage = LocalizationService.Instance["DsDiscoveringServers"];
         try
         {
             var servers = await _extractor.GetAvailableServersAsync(_databaseType);
@@ -185,12 +185,12 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
             foreach (var s in servers)
                 Servers.Add(s);
             StatusMessage = Servers.Count > 0
-                ? $"تم العثور على {Servers.Count} سيرفر"
-                : "لم يتم العثور على سيرفرات";
+                ? string.Format(LocalizationService.Instance["DsServersFound"], Servers.Count)
+                : LocalizationService.Instance["DsNoServersFound"];
         }
         catch (Exception ex)
         {
-            StatusMessage = $"خطأ في اكتشاف السيرفرات: {ex.Message}";
+            StatusMessage = string.Format(LocalizationService.Instance["ErrDsDiscoverServers"], ex.Message);
         }
     }
 
@@ -210,21 +210,21 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         Tables.Clear();
         SelectedTable = null!;
         _schemaCache.Clear();
-        StatusMessage = "جارٍ تحميل قواعد البيانات...";
+        StatusMessage = LocalizationService.Instance["DsLoadingDatabases"];
         try
         {
             var dbs = await _extractor.GetDatabasesAsync(_server, UseWindowsAuth, UserId, Password, _databaseType);
             foreach (var db in dbs)
                 Databases.Add(db);
             StatusMessage = Databases.Count > 0
-                ? $"تم العثور على {Databases.Count} قاعدة بيانات"
-                : "لم يتم العثور على قواعد بيانات";
+                ? string.Format(LocalizationService.Instance["DsDatabasesFound"], Databases.Count)
+                : LocalizationService.Instance["DsNoDatabasesFound"];
         }
         catch (Exception ex)
         {
-            StatusMessage = $"خطأ في تحميل قواعد البيانات: {ex.Message}";
+            StatusMessage = string.Format(LocalizationService.Instance["ErrDsLoadDatabases"], ex.Message);
             if (!string.IsNullOrWhiteSpace(_server))
-                _dialog.ShowWarning($"تعذر الاتصال بالخادم {_server}: {ex.Message}");
+                _dialog.ShowWarning(string.Format(LocalizationService.Instance["WarnDsServerConnection"], _server, ex.Message));
         }
     }
 
@@ -232,7 +232,7 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
     {
         if (string.IsNullOrWhiteSpace(_database))
         {
-            _dialog.ShowWarning("يرجى اختيار قاعدة البيانات أولاً");
+            _dialog.ShowWarning(LocalizationService.Instance["WarnDsSelectDatabase"]);
             return;
         }
 
@@ -259,8 +259,8 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Error: {ex.Message}";
-            _dialog.ShowError($"Connection failed: {ex.Message}");
+            StatusMessage = string.Format(LocalizationService.Instance["ErrGeneric"], ex.Message);
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrDsConnectionFailed"], ex.Message));
         }
         finally
         {
@@ -289,8 +289,8 @@ public sealed class DataSourceConfigViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Error: {ex.Message}";
-            _dialog.ShowError($"Failed to load tables: {ex.Message}");
+            StatusMessage = string.Format(LocalizationService.Instance["ErrGeneric"], ex.Message);
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrDsLoadTablesFailed"], ex.Message));
         }
     }
 

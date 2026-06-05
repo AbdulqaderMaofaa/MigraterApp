@@ -3,6 +3,7 @@ using System.Text.Json;
 using Migrix.Application.DTOs;
 using Migrix.Application.Interfaces;
 using Migrix.Shared.Json;
+using Migrix.Shared.Localization;
 
 namespace Migrix.Infrastructure.ApiIntegration;
 
@@ -46,7 +47,7 @@ public sealed class ErpAuthService(IHttpClientFactory httpClientFactory, IStorag
             responseJson, MigrixJsonOptions.Compact);
 
         if (result == null || !result.Succeeded || result.Data == null)
-            throw new InvalidOperationException(result?.Message ?? "Sign in failed.");
+            throw new InvalidOperationException(result?.Message ?? LocalizedStrings.Get("ErrSignInFailed"));
 
         ApplyToken(result.Data);
         await PersistTokenAsync(result.Data);

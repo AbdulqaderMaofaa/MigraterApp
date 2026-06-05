@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Migrix.Application.Interfaces;
 using Migrix.Shared.Json;
+using Migrix.Shared.Localization;
 
 namespace Migrix.Infrastructure.Storage;
 
@@ -56,7 +57,7 @@ public sealed class StorageService : IStorageService
     public async Task ChangeLocationAsync(string newPath)
     {
         if (string.IsNullOrWhiteSpace(newPath))
-            throw new ArgumentException("Path cannot be empty.");
+            throw new ArgumentException(LocalizedStrings.Get("ErrPathEmpty"));
 
         var fullPath = Path.GetFullPath(newPath);
 
@@ -72,7 +73,7 @@ public sealed class StorageService : IStorageService
         catch
         {
             throw new UnauthorizedAccessException(
-                $"Cannot write to '{fullPath}'. Check permissions.");
+                LocalizedStrings.Format("ErrCannotWriteToPath", fullPath));
         }
 
         var oldPath = _basePath;
@@ -191,7 +192,7 @@ public sealed class StorageService : IStorageService
     public Task RestoreBackupAsync(string backupPath)
     {
         if (!File.Exists(backupPath))
-            throw new FileNotFoundException("Backup file not found.", backupPath);
+            throw new FileNotFoundException(LocalizedStrings.Get("ErrBackupNotFound"), backupPath);
 
         var tempDir = Path.Combine(Path.GetTempPath(), $"Migrix_Restore_{Guid.NewGuid():N}");
         try
@@ -228,9 +229,8 @@ public sealed class StorageService : IStorageService
         var history = await GetHistoryCountAsync();
         var templates = await GetTemplateCountAsync();
 
-        return $"Profiles: {profiles} | Connections: {connections} | " +
-               $"History: {history} | Templates: {templates} | " +
-               $"Size: {FormatSize(TotalSizeBytes)}";
+        return LocalizedStrings.Format("SsSummaryFormat", profiles, connections, history, templates,
+            FormatSize(TotalSizeBytes));
     }
 
     public Task<int> GetProfileCountAsync()
@@ -277,7 +277,7 @@ public sealed class StorageService : IStorageService
         }
         catch (Exception ex)
         {
-            throw new InvalidOperationException("Failed to encrypt sensitive data.", ex);
+            throw new InvalidOperationException(LocalizedStrings.Get("ErrEncryptFailed"), ex);
         }
     }
 
@@ -293,7 +293,7 @@ public sealed class StorageService : IStorageService
         }
         catch (Exception ex)
         {
-            throw new InvalidOperationException("Failed to decrypt sensitive data.", ex);
+            throw new InvalidOperationException(LocalizedStrings.Get("ErrDecryptFailed"), ex);
         }
     }
 
@@ -304,7 +304,7 @@ public sealed class StorageService : IStorageService
         {
             var fullPath = Path.GetFullPath(file);
             if (!fullPath.StartsWith(fullDestination, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Backup archive contains unsafe file paths.");
+                throw new InvalidOperationException(LocalizedStrings.Get("ErrUnsafeBackupPaths"));
         }
     }
 

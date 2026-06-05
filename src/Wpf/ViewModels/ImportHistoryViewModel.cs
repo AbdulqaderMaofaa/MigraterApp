@@ -49,11 +49,11 @@ public sealed class ImportHistoryViewModel : ViewModelBase
             var records = await _assistant.GetImportHistoryAsync();
             foreach (var r in records)
                 HistoryRecords.Add(r);
-            StatusMessage = $"Loaded {records.Count} history records.";
+            StatusMessage = string.Format(LocalizationService.Instance["MsgHistoryLoaded"], records.Count);
         }
         catch (Exception ex)
         {
-            _dialog.ShowError($"Failed to load history: {ex.Message}");
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrLoadHistoryFailed"], ex.Message));
         }
         finally
         {
@@ -64,35 +64,36 @@ public sealed class ImportHistoryViewModel : ViewModelBase
     private async Task DeleteAsync()
     {
         if (SelectedRecord == null) return;
-        var confirmed = _dialog.ShowConfirm($"Delete history record for '{SelectedRecord.TableName}'?");
+        var confirmed = _dialog.ShowConfirm(
+            string.Format(LocalizationService.Instance["ConfirmDeleteHistory"], SelectedRecord.TableName));
         if (!confirmed) return;
 
         try
         {
             await _assistant.DeleteImportAsync(SelectedRecord.Id);
             HistoryRecords.Remove(SelectedRecord);
-            StatusMessage = $"Deleted record for {SelectedRecord.TableName}.";
+            StatusMessage = string.Format(LocalizationService.Instance["MsgHistoryDeleted"], SelectedRecord.TableName);
         }
         catch (Exception ex)
         {
-            _dialog.ShowError($"Failed to delete: {ex.Message}");
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrDeleteHistoryFailed"], ex.Message));
         }
     }
 
     private async Task ClearAllAsync()
     {
-        var confirmed = _dialog.ShowConfirm("Clear all import history?");
+        var confirmed = _dialog.ShowConfirm(LocalizationService.Instance["ConfirmClearHistory"]);
         if (!confirmed) return;
 
         try
         {
             await _assistant.ClearImportHistoryAsync();
             HistoryRecords.Clear();
-            StatusMessage = "All history cleared.";
+            StatusMessage = LocalizationService.Instance["MsgHistoryCleared"];
         }
         catch (Exception ex)
         {
-            _dialog.ShowError($"Failed to clear: {ex.Message}");
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrClearHistoryFailed"], ex.Message));
         }
     }
 }

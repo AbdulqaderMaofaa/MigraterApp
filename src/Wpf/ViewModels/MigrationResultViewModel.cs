@@ -111,7 +111,7 @@ public sealed class MigrationResultViewModel : ViewModelBase
             }
             catch
             {
-                _dialog.ShowError("Could not open file location.");
+                _dialog.ShowError(LocalizationService.Instance["ErrOpenFileLocation"]);
             }
         }
     }

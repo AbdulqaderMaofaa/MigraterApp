@@ -1,5 +1,6 @@
 using ClosedXML.Excel;
 using Migrix.Application.DTOs;
+using Migrix.Shared.Localization;
 
 namespace Migrix.Infrastructure.ExcelProcessing;
 
@@ -17,13 +18,13 @@ public sealed class ExcelTemplateValidator
             var instructionsSheet = workbook.Worksheets.FirstOrDefault(w =>
                 w.Name.Equals("Instructions", StringComparison.OrdinalIgnoreCase));
             if (instructionsSheet == null)
-                errors.Add("Missing required 'Instructions' sheet.");
+                errors.Add(LocalizedStrings.Get("ErrMissingInstructionsSheet"));
 
             var dataSheet = workbook.Worksheets.FirstOrDefault(w =>
                 w.Name.Equals("Data", StringComparison.OrdinalIgnoreCase));
             if (dataSheet == null)
             {
-                errors.Add("Missing required 'Data' sheet.");
+                errors.Add(LocalizedStrings.Get("ErrMissingDataSheet"));
             }
             else
             {
@@ -35,7 +36,7 @@ public sealed class ExcelTemplateValidator
                     if (!firstRowCells.Any(c =>
                         c.GetString().Equals(field, StringComparison.OrdinalIgnoreCase)))
                     {
-                        errors.Add($"Expected field '{field}' not found in Data sheet header.");
+                        errors.Add(LocalizedStrings.Format("ErrExpectedFieldNotFound", field));
                     }
                 }
             }
@@ -48,7 +49,7 @@ public sealed class ExcelTemplateValidator
         }
         catch (Exception ex)
         {
-            errors.Add($"Invalid Excel file: {ex.Message}");
+            errors.Add(LocalizedStrings.Format("ErrInvalidExcelFile", ex.Message));
         }
 
         return errors;

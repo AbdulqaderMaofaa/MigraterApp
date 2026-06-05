@@ -104,7 +104,7 @@ public sealed class MigrationProgressViewModel : ViewModelBase
             var request = _mainVm.CurrentRequest;
             if (request.ConnectionConfig == null)
             {
-                _dialog.ShowError("No connection configured. Please go back to step 1.");
+                _dialog.ShowError(LocalizationService.Instance["ErrNoConnectionConfigured"]);
                 return;
             }
 
@@ -113,7 +113,7 @@ public sealed class MigrationProgressViewModel : ViewModelBase
 
             if (Result.Status == MigrationStatus.Cancelled)
             {
-                _dialog.ShowWarning("Migration was cancelled.");
+                _dialog.ShowWarning(LocalizationService.Instance["WarnMigrationCancelled"]);
             }
             else if (Result.Success)
             {
@@ -121,7 +121,7 @@ public sealed class MigrationProgressViewModel : ViewModelBase
             }
             else
             {
-                _dialog.ShowError($"Migration failed: {Result.ErrorMessage}");
+                _dialog.ShowError(string.Format(LocalizationService.Instance["ErrMigrationFailed"], Result.ErrorMessage));
             }
         }
         catch (Exception ex)
@@ -135,7 +135,7 @@ public sealed class MigrationProgressViewModel : ViewModelBase
                 StartedAt = DateTime.UtcNow,
                 CompletedAt = DateTime.UtcNow
             };
-            _dialog.ShowError($"Migration error: {ex.Message}");
+            _dialog.ShowError(string.Format(LocalizationService.Instance["ErrMigrationError"], ex.Message));
         }
         finally
         {
@@ -151,7 +151,7 @@ public sealed class MigrationProgressViewModel : ViewModelBase
         if (_cts != null && !_cts.IsCancellationRequested)
         {
             _cts.Cancel();
-            StatusMessage = "Cancelling...";
+            StatusMessage = LocalizationService.Instance["MsgCancelling"];
         }
     }
 }

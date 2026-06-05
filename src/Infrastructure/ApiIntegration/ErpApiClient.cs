@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using Migrix.Application.Interfaces;
 using Migrix.Shared.Json;
+using Migrix.Shared.Localization;
 
 namespace Migrix.Infrastructure.ApiIntegration;
 
@@ -30,7 +31,7 @@ public sealed class ErpApiClient : IErpApiClient
     private void EnsureAuthenticated()
     {
         if (!_auth.IsAuthenticated)
-            throw new UnauthorizedAccessException("Yusr API requires sign-in first.");
+            throw new UnauthorizedAccessException(LocalizedStrings.Get("ErrYusrSignInRequired"));
     }
 
     public async Task<T> PostAsync<T>(string endpoint, object body,

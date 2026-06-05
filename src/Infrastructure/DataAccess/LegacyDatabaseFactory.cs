@@ -4,6 +4,7 @@ using Migrix.Application.Interfaces;
 using Migrix.Domain.Enums;
 using Migrix.Domain.ValueObjects;
 using Migrix.Shared.Exceptions;
+using Migrix.Shared.Localization;
 using Npgsql;
 
 namespace Migrix.Infrastructure.DataAccess;
@@ -13,7 +14,7 @@ public sealed class LegacyDatabaseFactory(IConnectionStringFactory connectionStr
     public IDbConnection CreateConnection(ConnectionConfig config)
     {
         if (!config.IsValid)
-            throw new ConnectionFailedException("Invalid connection configuration.", "Validation");
+            throw new ConnectionFailedException(LocalizedStrings.Get("ErrInvalidConnectionConfig"), "Validation");
 
         try
         {
@@ -27,7 +28,7 @@ public sealed class LegacyDatabaseFactory(IConnectionStringFactory connectionStr
         catch (Exception ex)
         {
             throw new ConnectionFailedException(
-                $"Failed to create database connection: {ex.Message}", "SqlConnection", ex);
+                LocalizedStrings.Format("ErrCreateDbConnection", ex.Message), "SqlConnection", ex);
         }
     }
 

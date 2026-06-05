@@ -1,27 +1,31 @@
 using System.Windows;
+using Migrix.Shared.Localization;
 
 namespace Migrix.Wpf.Services;
 
 public sealed class DialogService : IDialogService
 {
-    public void ShowInfo(string message, string title = "Information")
+    public void ShowInfo(string message, string? title = null)
     {
-        MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Information);
+        MessageBox.Show(message, title ?? LocalizedStrings.Get("DialogInformation"),
+            MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
-    public void ShowWarning(string message, string title = "Warning")
+    public void ShowWarning(string message, string? title = null)
     {
-        MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        MessageBox.Show(message, title ?? LocalizedStrings.Get("DialogWarning"),
+            MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
-    public void ShowError(string message, string title = "Error")
+    public void ShowError(string message, string? title = null)
     {
-        MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Error);
+        MessageBox.Show(message, title ?? LocalizedStrings.Get("DialogError"),
+            MessageBoxButton.OK, MessageBoxImage.Error);
     }
 
-    public bool ShowConfirm(string message, string title = "Confirm")
+    public bool ShowConfirm(string message, string? title = null)
     {
-        var result = MessageBox.Show(message, title,
+        var result = MessageBox.Show(message, title ?? LocalizedStrings.Get("DialogConfirm"),
             MessageBoxButton.YesNo, MessageBoxImage.Question);
         return result == MessageBoxResult.Yes;
     }
@@ -67,7 +71,7 @@ public sealed class DialogService : IDialogService
             ValidateNames = false,
             CheckFileExists = false,
             CheckPathExists = true,
-            FileName = "Select Folder"
+            FileName = LocalizedStrings.Get("SelectFolder")
         };
         if (dialog.ShowDialog() == true)
             return System.IO.Path.GetDirectoryName(dialog.FileName);
