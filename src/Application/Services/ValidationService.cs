@@ -110,20 +110,28 @@ public sealed class ValidationService : IValidationService
             switch (mapping.DataType.ToLowerInvariant())
             {
                 case "integer" or "number":
-                    if (value is not int && value is not long && value is not short)
-                        Convert.ToInt64(value, CultureInfo.InvariantCulture);
+                    if (value is int or long or short or byte or sbyte or uint or ulong or ushort)
+                        break;
+                    Convert.ToInt64(value, CultureInfo.InvariantCulture);
                     break;
                 case "decimal":
-                    if (value is not decimal && value is not double && value is not float)
-                        Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+                    if (value is decimal or double or float or int or long)
+                        break;
+                    Convert.ToDecimal(value, CultureInfo.InvariantCulture);
                     break;
                 case "datetime":
                     if (value is not DateTime)
                         Convert.ToDateTime(value, CultureInfo.InvariantCulture);
                     break;
                 case "boolean":
-                    if (value is not bool)
+                    if (value is bool)
+                        break;
+                    if (value is int or long or short or byte)
+                    {
                         Convert.ToBoolean(value);
+                        break;
+                    }
+                    Convert.ToBoolean(value);
                     break;
             }
             return null;

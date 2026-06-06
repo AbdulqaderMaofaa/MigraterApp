@@ -184,47 +184,6 @@ public sealed class MigrationEngine(
 
                 progress?.Report(new ProgressInfo
                 {
-                    Stage = "Validating",
-                    Current = extracted,
-                    Total = (int)totalRecords,
-                    StatusMessage = LocalizedStrings.Get("MsgValidatingBatch")
-                });
-
-                var sourceValidation = validator.ValidateDataset(rawBatch, fieldMappings);
-                var batchErrors = sourceValidation.Sum(r => r.ErrorCount);
-                totalErrors += batchErrors;
-
-                if (batchErrors > 0)
-                {
-                    foreach (var vr in sourceValidation)
-                    {
-                        foreach (var err in vr.Errors)
-                        {
-                            logger.LogWarning($"Source validation [{err.Severity}] record {err.RecordIndex}: {err.Field} - {err.Message}");
-                            if (err.Severity == ValidationSeverity.Error)
-                                failedCount++;
-                        }
-                    }
-
-                    var failResult = new MigrationResult
-                    {
-                        JobId = jobState.Id,
-                        JobName = request.JobName,
-                        Status = MigrationStatus.Failed,
-                        TotalRecords = extracted + rawBatch.Count,
-                        ProcessedRecords = transformedData.Count,
-                        FailedRecords = failedCount,
-                        ErrorMessage = LocalizedStrings.Format("ErrValidationAborted", totalErrors),
-                        StartedAt = startedAt,
-                        CompletedAt = DateTime.UtcNow
-                    };
-                    MigrationJobMapper.ApplyResult(jobState, failResult);
-                    await jobRepository.SaveAsync(jobState);
-                    return failResult;
-                }
-
-                progress?.Report(new ProgressInfo
-                {
                     Stage = "Transforming",
                     Current = extracted,
                     Total = (int)totalRecords,
@@ -234,10 +193,11 @@ public sealed class MigrationEngine(
                 var transformedBatch = transformer.Transform(rawBatch, profile!);
 
                 var exportValidation = validator.ValidateExportRows(transformedBatch, fieldMappings);
-                var exportErrors = exportValidation.Sum(r => r.ErrorCount);
-                totalErrors += exportErrors;
+                var batchExportErrors = exportValidation.Sum(r => r.ErrorCount);
+                totalErrors += batchExportErrors;
 
-                if (exportErrors > 0)
+                IReadOnlyList<Dictionary<string, object>> acceptedBatch = transformedBatch;
+                if (batchExportErrors > 0)
                 {
                     foreach (var vr in exportValidation)
                     {
@@ -248,24 +208,39 @@ public sealed class MigrationEngine(
                         }
                     }
 
-                    var failResult = new MigrationResult
+                    if (request.ExportMode == ExportMode.LocalFile)
                     {
-                        JobId = jobState.Id,
-                        JobName = request.JobName,
-                        Status = MigrationStatus.Failed,
-                        TotalRecords = extracted + rawBatch.Count,
-                        ProcessedRecords = transformedData.Count,
-                        FailedRecords = failedCount,
-                        ErrorMessage = LocalizedStrings.Format("ErrValidationAborted", totalErrors),
-                        StartedAt = startedAt,
-                        CompletedAt = DateTime.UtcNow
-                    };
-                    MigrationJobMapper.ApplyResult(jobState, failResult);
-                    await jobRepository.SaveAsync(jobState);
-                    return failResult;
+                        acceptedBatch = FilterValidExportRows(transformedBatch, exportValidation);
+                    }
+                    else
+                    {
+                        var failResult = new MigrationResult
+                        {
+                            JobId = jobState.Id,
+                            JobName = request.JobName,
+                            Status = MigrationStatus.Failed,
+                            TotalRecords = extracted + rawBatch.Count,
+                            ProcessedRecords = transformedData.Count,
+                            FailedRecords = failedCount,
+                            ErrorMessage = LocalizedStrings.Format("ErrValidationAborted", totalErrors),
+                            StartedAt = startedAt,
+                            CompletedAt = DateTime.UtcNow
+                        };
+                        MigrationJobMapper.ApplyResult(jobState, failResult);
+                        await jobRepository.SaveAsync(jobState);
+                        return failResult;
+                    }
                 }
 
-                transformedData.AddRange(transformedBatch);
+                if (acceptedBatch.Count == 0)
+                {
+                    extracted += rawBatch.Count;
+                    if (rawBatch.Count < batchLimit)
+                        break;
+                    continue;
+                }
+
+                transformedData.AddRange(acceptedBatch);
                 extracted += rawBatch.Count;
 
                 if (rawBatch.Count < batchLimit)
@@ -273,6 +248,25 @@ public sealed class MigrationEngine(
             }
 
             logger.LogInfo($"Transformed {transformedData.Count} records.");
+
+            if (transformedData.Count == 0)
+            {
+                var noDataResult = new MigrationResult
+                {
+                    JobId = jobState.Id,
+                    JobName = request.JobName,
+                    Status = MigrationStatus.Failed,
+                    TotalRecords = (int)totalRecords,
+                    ProcessedRecords = 0,
+                    FailedRecords = failedCount,
+                    ErrorMessage = LocalizedStrings.Get("ErrNoRecordsExported"),
+                    StartedAt = startedAt,
+                    CompletedAt = DateTime.UtcNow
+                };
+                MigrationJobMapper.ApplyResult(jobState, noDataResult);
+                await jobRepository.SaveAsync(jobState);
+                return noDataResult;
+            }
 
             var excelProgress = new Progress<int>(current =>
             {
@@ -516,11 +510,9 @@ public sealed class MigrationEngine(
                     OutputDirectory = bulkOutputDir
                 };
 
-                var profiles = await mappingConfig.GetProfilesAsync();
-                var profile = profiles.FirstOrDefault(p =>
-                    p.LegacyTableName.Equals(source.ViewName, StringComparison.OrdinalIgnoreCase));
-                if (profile != null)
-                    request.MappingProfileId = profile.Id;
+                var seedConfig = mappingConfig.GetBundledConfigForLegacyTable(source.ViewName);
+                if (seedConfig?.FieldMappings is { Count: > 0 })
+                    request.InlineFieldMappings = [.. seedConfig.FieldMappings];
 
                 var singleProgress = new Progress<ProgressInfo>(p =>
                 {
@@ -633,6 +625,10 @@ public sealed class MigrationEngine(
         if (request.MappingProfileId.HasValue)
             return await mappingConfig.GetProfileByIdAsync(request.MappingProfileId.Value);
 
+        var bundled = mappingConfig.GetBundledConfigForLegacyTable(request.LegacyTableName);
+        if (bundled != null)
+            return BundledMappingSeedLoader.CreateProfile(bundled);
+
         var profiles = await mappingConfig.GetProfilesAsync();
         var byTable = profiles.FirstOrDefault(p =>
             p.LegacyTableName.Equals(request.LegacyTableName, StringComparison.OrdinalIgnoreCase));
@@ -671,5 +667,21 @@ public sealed class MigrationEngine(
         }
 
         return profile;
+    }
+
+    private static List<Dictionary<string, object>> FilterValidExportRows(
+        IReadOnlyList<Dictionary<string, object>> rows,
+        IReadOnlyList<ValidationResult> validationResults)
+    {
+        var invalidIndices = validationResults
+            .SelectMany(r => r.Errors)
+            .Where(e => e.RecordIndex.HasValue)
+            .Select(e => e.RecordIndex!.Value)
+            .ToHashSet();
+
+        if (invalidIndices.Count == 0)
+            return [.. rows];
+
+        return [.. rows.Where((_, index) => !invalidIndices.Contains(index))];
     }
 }

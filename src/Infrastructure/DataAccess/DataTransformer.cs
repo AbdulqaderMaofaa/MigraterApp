@@ -76,8 +76,12 @@ public sealed class DataTransformer : IDataTransformer
                 MappingDataType.DateTime => DateTime.TryParse(stringValue,
                     CultureInfo.InvariantCulture, DateTimeStyles.None, out var dtVal)
                     ? dtVal : (object)stringValue,
-                MappingDataType.Boolean => bool.TryParse(stringValue, out var boolVal)
-                    ? boolVal : (object)stringValue,
+                MappingDataType.Boolean => value switch
+                {
+                    bool b => b,
+                    int or long or short or byte => Convert.ToBoolean(value),
+                    _ => bool.TryParse(stringValue, out var boolVal) ? boolVal : (object)stringValue,
+                },
                 MappingDataType.Guid => Guid.TryParse(stringValue, out var guidVal)
                     ? guidVal : (object)stringValue,
                 _ => stringValue

@@ -246,6 +246,7 @@ internal static class EnglishResources
         ["MsgValidatingBatch"] = "Validating extracted batch...",
         ["ErrPreviewValidationFailed"] = "Preview validation failed with {0} error(s).",
         ["ErrValidationAborted"] = "Validation failed with {0} error(s). Migration aborted.",
+        ["ErrNoRecordsExported"] = "No records to export — file was not created.",
         ["MsgTransformingBatch"] = "Transforming batch...",
         ["MsgWritingRow"] = "Writing row {0} of {1}...",
         ["MsgDownloadingTemplate"] = "Downloading template '{0}'...",

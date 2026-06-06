@@ -205,8 +205,21 @@ public sealed class MappingConfigurationService : IMappingConfigurationService
 
         foreach (var config in seeds)
         {
-            if (existingNames.Contains(config.ProfileName))
+            var existing = _profiles.FirstOrDefault(p =>
+                p.Name.Equals(config.ProfileName, StringComparison.OrdinalIgnoreCase));
+
+            if (existing != null &&
+                existing.LegacyTableName.Equals(config.LegacyTableName, StringComparison.OrdinalIgnoreCase))
                 continue;
+
+            if (existing != null)
+            {
+                _profiles.Remove(existing);
+                var oldPath = Path.Combine(_profilesPath, $"profile_{existing.Id:N}.json");
+                try { if (File.Exists(oldPath)) File.Delete(oldPath); } catch { }
+                _logger.LogInfo(
+                    $"Replacing outdated profile '{config.ProfileName}' ({existing.LegacyTableName} → {config.LegacyTableName}).");
+            }
 
             var profile = BundledMappingSeedLoader.CreateProfile(config);
             _profiles.Add(profile);
@@ -217,5 +230,15 @@ public sealed class MappingConfigurationService : IMappingConfigurationService
 
         if (seeded > 0)
             _logger.LogInfo($"Seeded {seeded} bundled mapping profile(s).");
+    }
+
+    public MappingConfigurationDto? GetBundledConfigForLegacyTable(string legacyTableName)
+    {
+        if (string.IsNullOrWhiteSpace(legacyTableName))
+            return null;
+
+        return BundledMappingSeedLoader.LoadSeedConfigurations(_logger)
+            .FirstOrDefault(c =>
+                c.LegacyTableName.Equals(legacyTableName, StringComparison.OrdinalIgnoreCase));
     }
 }

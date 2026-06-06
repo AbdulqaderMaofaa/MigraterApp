@@ -252,6 +252,7 @@ internal static class ArabicResources
         ["MsgValidatingBatch"] = "جارٍ التحقق من الدفعة المستخرجة...",
         ["ErrPreviewValidationFailed"] = "فشل التحقق من المعاينة بـ {0} خطأ/أخطاء.",
         ["ErrValidationAborted"] = "فشل التحقق بـ {0} خطأ/أخطاء. تم إلغاء الترحيل.",
+        ["ErrNoRecordsExported"] = "لا توجد سجلات للتصدير — الملف لم يُنشأ.",
         ["MsgTransformingBatch"] = "جارٍ تحويل الدفعة...",
         ["MsgWritingRow"] = "جارٍ كتابة الصف {0} من {1}...",
         ["MsgDownloadingTemplate"] = "جارٍ تحميل القالب '{0}'...",

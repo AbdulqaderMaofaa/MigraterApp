@@ -12,4 +12,5 @@ public interface IMappingConfigurationService
     Task DeleteProfileAsync(Guid id);
     Task<MappingProfile> AutoGenerateProfileAsync(IReadOnlyList<string> sourceFields,
         string legacyTable, string erpEntity, string templateId);
+    MappingConfigurationDto? GetBundledConfigForLegacyTable(string legacyTableName);
 }
