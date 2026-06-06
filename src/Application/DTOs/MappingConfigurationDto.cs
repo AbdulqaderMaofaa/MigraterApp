@@ -11,7 +11,7 @@ public sealed record MappingConfigurationDto
     public string ErpEntityName { get; init; } = string.Empty;
     public string TemplateId { get; init; } = string.Empty;
     public string? Description { get; init; }
-    public IReadOnlyList<FieldMappingDto> FieldMappings { get; init; } = Array.Empty<FieldMappingDto>();
+    public IReadOnlyList<FieldMappingDto> FieldMappings { get; init; } = [];
 }
 
 public sealed class FieldMappingDto

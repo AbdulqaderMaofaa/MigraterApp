@@ -214,7 +214,7 @@ public sealed class LegacyDataExtractor(
         ConnectionConfig config, IReadOnlyList<string> tableNames, CancellationToken ct = default)
     {
         if (tableNames.Count == 0)
-            return Array.Empty<string>();
+            return [];
 
         using var connection = dbFactory.CreateConnection(config);
         connection.Open();
@@ -225,7 +225,7 @@ public sealed class LegacyDataExtractor(
             .ToList();
 
         if (names.Count == 0)
-            return Array.Empty<string>();
+            return [];
 
         var sql = config.Provider == DatabaseProvider.PostgreSql
             ? """

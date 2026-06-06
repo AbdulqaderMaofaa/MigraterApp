@@ -6,8 +6,8 @@ public sealed record TemplateInfoDto
     public string Name { get; init; } = string.Empty;
     public string Version { get; init; } = string.Empty;
     public string? Description { get; init; }
-    public IReadOnlyList<string> Sheets { get; init; } = Array.Empty<string>();
-    public IReadOnlyList<TemplateFieldDto> Fields { get; init; } = Array.Empty<TemplateFieldDto>();
+    public IReadOnlyList<string> Sheets { get; init; } = [];
+    public IReadOnlyList<TemplateFieldDto> Fields { get; init; } = [];
 }
 
 public sealed record TemplateFieldDto

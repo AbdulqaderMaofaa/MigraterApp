@@ -34,5 +34,5 @@ public sealed record ValidationResult
     public int TotalRecords { get; init; }
     public int ErrorCount => Errors.Count(e => e.Severity == ValidationSeverity.Error);
     public int WarningCount => Errors.Count(e => e.Severity == ValidationSeverity.Warning);
-    public IReadOnlyList<ValidationError> Errors { get; init; } = Array.Empty<ValidationError>();
+    public IReadOnlyList<ValidationError> Errors { get; init; } = [];
 }

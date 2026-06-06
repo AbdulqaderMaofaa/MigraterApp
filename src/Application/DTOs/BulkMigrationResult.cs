@@ -11,7 +11,7 @@ public sealed record BulkMigrationResult
     public int FailedCount { get; init; }
     public DateTime StartedAt { get; init; }
     public DateTime? CompletedAt { get; init; }
-    public IReadOnlyList<BulkExportItemResult> Items { get; init; } = Array.Empty<BulkExportItemResult>();
+    public IReadOnlyList<BulkExportItemResult> Items { get; init; } = [];
     public bool Success => Status is MigrationStatus.Completed or MigrationStatus.PartiallyCompleted;
 }
 

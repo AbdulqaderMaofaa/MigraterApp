@@ -17,8 +17,8 @@ public sealed record MigrationResult
     public DateTime StartedAt { get; init; }
     public DateTime? CompletedAt { get; init; }
     public TimeSpan? Duration => CompletedAt.HasValue ? CompletedAt.Value - StartedAt : null;
-    public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
-    public IReadOnlyList<MigrationErrorDetail> Errors { get; init; } = Array.Empty<MigrationErrorDetail>();
+    public IReadOnlyList<string> Warnings { get; init; } = [];
+    public IReadOnlyList<MigrationErrorDetail> Errors { get; init; } = [];
 }
 
 public sealed record MigrationErrorDetail

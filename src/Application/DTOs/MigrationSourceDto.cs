@@ -12,6 +12,6 @@ public sealed record MigrationSourceDto
     public int ExportOrder { get; init; }
     public bool IsOptional { get; init; }
     public string? OrderByClause { get; init; }
-    public IReadOnlyList<string> SourceFields { get; init; } = Array.Empty<string>();
-    public IReadOnlyList<string> TargetColumns { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> SourceFields { get; init; } = [];
+    public IReadOnlyList<string> TargetColumns { get; init; } = [];
 }

@@ -17,7 +17,7 @@ public sealed record YusrApiResponse<T>
     public string ErrorCode { get; init; } = string.Empty;
 
     [JsonPropertyName("errors")]
-    public IReadOnlyList<string> Errors { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> Errors { get; init; } = [];
 
     [JsonPropertyName("message")]
     public string Message { get; init; } = string.Empty;
